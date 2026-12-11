@@ -164,3 +164,22 @@ global = { \time 4/4 }
   // slashes on the middle line of the guitar staff (treble clef an octave lower)
   assert.match(toMei(song, { view: "chords", tab: true }), /oct="3" head.shape="slash"/);
 });
+
+test("lyrics without a melody: \\chordlyrics text under the bar of its chord", () => {
+  const text = String.raw`\version "2.24.0"
+\part "A" { \chordlyrics {
+  [E]First line of the song, [A]and more words
+  [C#m]Second line
+} }
+\part "B" { \chords { c2 g2 | f1 } \chordlyrics { [C]one [G]two [F]three } }`;
+  const song = parse(text).song;
+  const mei = toMei(song, { view: "chords", lyrics: true });
+  const syls = [...mei.matchAll(/<syl xml:id="(src-[^"]+)">([^<]*)<\/syl>/g)];
+  assert.deepEqual(syls.map((m) => m[2]), ["First line of the song,", "and more words", "Second line", "one", "two", "three"]);
+  // the id points at the text in the source (clicking it selects the words)
+  assert.equal(text.slice(parseId(syls[1][1])!.from, parseId(syls[1][1])!.to).trim(), "and more words");
+  // with \chords: "two" under the second half of the first bar
+  assert.match(mei, /<measure [^>]*n="4"[^>]*>.*<syl [^>]*>one<.*<syl [^>]*>two</);
+  assert.doesNotMatch(toMei(song, { view: "chords" }), /<syl/, "only with lyrics on");
+  assert.match(toMei(song, { view: "chords", lyrics: true, chords: false }), /<syl [^>]*>one</, "also without chord names");
+});

@@ -301,6 +301,20 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
     if (slash && part.melody) for (const e of part.melody) if (!("ticks" in e) && !m.attrs.some((a) => a.kind === e.kind && a.start === e.start)) m.attrs.push(e);
     if (!items.length) continue;
     const onsets = o.chords && chordEvents ? chordOnsets(chordEvents) : [];
+
+    // No melody: the \chordlyrics text under the slash of its chord (the words after each chord, chords in order).
+    const barLyrics = new Map<number, string>();
+    if (o.lyrics && slash && part.chordLyrics && chordEvents) {
+      const texts: { text: string; src: Src }[] = [];
+      for (const line of part.chordLyrics) for (const sg of line.segments) {
+        if (sg.chord) texts.push({ text: sg.text.trim(), src: { from: sg.chord.src.to, to: sg.src.to } });
+        else if (!sg.bar && texts.length) texts[texts.length - 1].text += " " + sg.text.trim(); // words before a line's first chord
+      }
+      chordOnsets(chordEvents).forEach((c, i) => {
+        const t = texts[i];
+        if (t?.text) barLyrics.set(c.start, `<verse n="1"><syl xml:id="${id(t.src)}">${esc(t.text)}</syl></verse>`);
+      });
+    }
     const breaks = new Set([...m.attrs, ...(chordEvents ?? []), ...(part.melody ?? [])].filter((e) => e.kind === "break").map((e) => e.start));
     const bs = bars(m.attrs, Math.max(endOf(staffEvents), chordEvents ? endOf(chordEvents) : 0));
     const perBar = splitBars(items, bs);
@@ -396,8 +410,9 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
       const beamable = (l: Item) => l.kind === "note" && durs(l)[0].base >= 8 && durs(l).length === 1;
 
       const noteXml = (l: L): string => {
-        if (plain) return Array.from({ length: l.ticks / beat }, () =>
-          `<note xml:id="${id(l.src)}" ${beatDur} pname="b" oct="${slashOct}" head.shape="slash" stem.visible="false"></note>`).join("");
+        if (plain) return Array.from({ length: l.ticks / beat }, (_, k) =>
+          `<note xml:id="${id(l.src)}" ${beatDur} pname="b" oct="${slashOct}" head.shape="slash" stem.visible="false">${
+            k === 0 && l.slash ? barLyrics.get(l.start) ?? "" : ""}</note>`).join("");
         const ds = durs(l);
         return ds.map((d, di) => {
           const tieIn = di > 0 || l.tieIn, tieOut = di < ds.length - 1 || l.tieOut;
@@ -422,7 +437,8 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
             return `pname="${PNAME[p.step]}" oct="${l.slash ? slashOct : p.octave}"${acc}${l.slash ? "" : ` label="${label}"`}`;
           });
           const ev = first ? l.ev : undefined;
-          const inner = (ev ? artics(ev) : "") + (first && ev ? (lyr.get(ev) ?? []).filter(Boolean).join("") : "");
+          const inner = (ev ? artics(ev) : "") + (first && ev ? (lyr.get(ev) ?? []).filter(Boolean).join("") : "") +
+            (di === 0 && l.slash ? barLyrics.get(l.start) ?? "" : "");
           if (ev) controls(ev, nid, mm, pending);
           const t = tie ? ` tie="${tie}"` : "";
           return heads.length === 1
