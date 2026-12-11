@@ -98,7 +98,7 @@ test("slashes: chord rhythm instead of the melody, % for a repeated bar, boxed p
   const lead = toMei(parse(read("song-structure.calla")).song, { slashes: true, simile: true });
   assert.match(lead, /head\.shape="slash"/);
   assert.match(lead, /<mRpt/);
-  assert.match(lead, /<rend rend="box">VERSE 1<\/rend>/);
+  assert.match(lead, /<rend rend="box" halign="left">VERSE 1<\/rend>/);
   assert.match(lead, /Gm<rend rend="sup">7<\/rend>/);
   const spider = toMei(parse(read("itsy-bitsy-spider.calla")).song, { slashes: true, simile: true });
   assert.match(spider, /meter\.count="6"/);
@@ -159,11 +159,18 @@ global = { \time 4/4 }
   assert.match(ms[2], /<harm [^>]*place="below" vo="\d+"[^>]*>(<rend[^>]*>)?G</);
   assert.doesNotMatch(ms[3], /place="below"/);
   assert.match(chart, /<staffDef [^>]*meter.visible="false"/);
+  // a rest there is "N.C."
+  assert.match(toMei(parse(String.raw`\part "A" { \chords { c1 | r1 } }`).song, { view: "chart" }), /<measure [^>]*n="2".*>N\.C\.<\/rend><\/harm>/);
   assert.doesNotMatch(chart, /mRpt/);
   assert.match(toMei(song, { slashes: true, simile: true }), /mRpt/);
   // \break replaces the 4-bar default: lines 1–4 | 5–6
   assert.equal(chart.match(/<sb\/>/g)?.length, 1);
   assert.match(chart, /<sb\/><measure [^>]*n="5"/);
+  // a \break line longer than barsPerLine is split evenly: 6 bars → 3 + 3
+  const long = toMei(parse(String.raw`\part "A" { \chords { c1 | c1 | c1 | c1 | c1 | c1 \break } }`).song, { view: "chart" });
+  assert.deepEqual([...long.matchAll(/<sb\/>(?:<scoreDef.*?<\/scoreDef>)?<measure [^>]*n="(\d+)"/g)].map((m) => m[1]), ["4"]);
+  // a chart without any staff: no hidden clef or key signature indenting the lines
+  assert.match(long, /clef.visible="false" keysig.visible="false"/);
   // authors in the page header, each name once
   assert.match(chart, /<composer>Ann · Bob<\/composer>/);
   // slashes on the middle line of the guitar staff (treble clef an octave lower)

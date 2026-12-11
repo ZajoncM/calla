@@ -345,9 +345,17 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
     let prevSig = "";
     const pending: Record<string, { form?: string; startid: string } | undefined> = {};
 
+    // chart lines: from the part start and each \break; longer than barsPerLine → split into even lines (8 → 4 + 4, 6 → 3 + 3)
+    const lineStarts = new Set<number>();
+    const ends = [...bs.keys()].filter((bi) => bi === 0 || breaks.has(bs[bi].start)).concat(bs.length);
+    for (let i = 0; i + 1 < ends.length; i++) {
+      const n = ends[i + 1] - ends[i], k = Math.ceil(n / (o.barsPerLine ?? 4));
+      for (let j = 0; j < k; j++) lineStarts.add(ends[i] + Math.ceil((j * n) / k));
+    }
+
     bs.forEach((bar, bi) => {
       const mm: Measure = { xml: [], ctl: [] };
-      if (o.chart && measures.length && (breaks.size ? bi === 0 || breaks.has(bar.start) : bi % (o.barsPerLine ?? 4) === 0)) mm.sb = true;
+      if (o.chart && measures.length && lineStarts.has(bi)) mm.sb = true;
       if (o.chart && !part.melody) mm.staffless = true;
       measures.push(mm);
       const end = bar.start + bar.len;
@@ -366,7 +374,7 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
       if (!firstDef) firstDef = `${meter || 'meter.count="4" meter.unit="4"'} keysig="${key.sig}"`;
       else if (def.length) mm.scoreDef = `<scoreDef ${def.join(" ")}>${TAB ? `<staffGrp><staffDef n="${TAB}">${TAB_METER}</staffDef></staffGrp>` : ""}</scoreDef>`;
 
-      if (bi === 0 && o.sections && part.name) mm.ctl.push(`<reh staff="${ctl}" tstamp="1"><rend rend="box">${esc(part.name)}</rend></reh>`);
+      if (bi === 0 && o.sections && part.name) mm.ctl.push(`<reh staff="${ctl}" tstamp="1"><rend rend="box" halign="left">${esc(part.name)}</rend></reh>`);
       for (const a of attrsHere) {
         if (a.kind === "mark") mm.ctl.push(`<reh ${at(a.start)}>${esc(a.text)}</reh>`);
         if (a.kind === "tempo") {
@@ -409,10 +417,16 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
         (l.start - bar.start + bar.offset) % beat === 0 && l.ticks % beat === 0;
       const plain = slash && rhythm && flat.length > 0 && flat.every((l) => onBeat(l) && !(o.chart && l.spacer));
       // Chart without a staff: plain bars are just chord names between the bar lines (no slashes, names lowered)
-      const bare = !!mm.staffless && flat.some((l) => l.kind === "note") &&
-        flat.every((l) => l.kind === "space" || (l.kind === "note" && l.slash && (l.spacer || onBeat(l))));
+      // (a rest there is "N.C.": no chord)
+      const rest = (l: L) => l.kind === "rest" || l.kind === "mrest";
+      const bare = !!mm.staffless && flat.some((l) => l.kind === "note" || rest(l)) &&
+        flat.every((l) => l.kind === "space" || rest(l) || (l.kind === "note" && l.slash && (l.spacer || onBeat(l))));
+      const low = bare ? ` place="below" vo="${HARM_LOW}" ho="2"` : "";
       for (const c of onsets) if (c.start >= bar.start && c.start < end)
-        mm.ctl.push(`<harm xml:id="${id(c.src)}" ${at(c.start)}${bare ? ` place="below" vo="${HARM_LOW}" ho="2"` : ""}>${harmText(c.chord, o)}</harm>`);
+        mm.ctl.push(`<harm xml:id="${id(c.src)}" ${at(c.start)}${low}>${harmText(c.chord, o)}</harm>`);
+      if (bare) flat.forEach((l, i) => {
+        if (rest(l) && !(i > 0 && rest(flat[i - 1]))) mm.ctl.push(`<harm xml:id="${id(l.src)}" ${at(l.start)}${low}><rend fontweight="bold" fontsize="x-large">N.C.</rend></harm>`);
+      });
       // invisible beats: room for the chord names, like the slashes they replace
       const bareBeats = (len: number) => len % beat ? decompose(len).map((d) => `<space dur="${d.base}"${d.dots ? ` dots="${d.dots}"` : ""}/>`).join("")
         : `<note ${beatDur} pname="b" oct="${slashOct}" stem.visible="false" visible="false"/>`.repeat(len / beat);
@@ -509,8 +523,12 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
   });
   if (ending) body += "</ending>";
 
+  // a chart without any staff: no (hidden) clef, key or time signature indenting the lines.
+  // ponytail: with staff lines too, staffless lines keep the room of the hidden clef and key (Verovio cannot switch them
+  // off and on mid-piece without a cautionary clef shortening the line before); the first line has no time signature.
+  const staffless = measures.every((mm) => mm.staffless) ? "all" : measures[0]?.staffless;
   const firstClef = clef || CLEFS[o.tab || song.header.tuning ? "treble_8" : "treble"];
-  const staffDefs = (S ? `<staffDef n="${S}" lines="5" ${firstClef}${measures[0]?.staffless ? ' meter.visible="false"' : ""}/>` : "") +
+  const staffDefs = (S ? `<staffDef n="${S}" lines="5" ${firstClef}${staffless === "all" ? ' clef.visible="false" keysig.visible="false" meter.visible="false"' : staffless ? ' meter.visible="false"' : ""}/>` : "") +
     (TAB ? `<staffDef n="${TAB}" lines="${open.length}" notationtype="tab.guitar">${TAB_LOOK}<tuning>${open.map((mid, i) =>
       `<course n="${i + 1}" pname="${PNAME[pcOf(mid).step]}"${pcOf(mid).alter ? ` accid="${ACCID[pcOf(mid).alter]}"` : ""} oct="${Math.floor(mid / 12) - 1}"/>`).join("")}</tuning></staffDef>` : "");
   const h = song.header;
