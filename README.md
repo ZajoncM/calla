@@ -1,0 +1,68 @@
+# calla
+
+A song library in plain TypeScript: its own `.calla` format (a superset of LilyPond syntax), six views and an editor.
+It runs in the browser, in Tauri (desktop and mobile) and in Node, with no server and no framework.
+
+| View | Module |
+|---|---|
+| 1. notation with chords, 2. guitar tablature, 3. notation with lyrics (note names in noteheads), 6. lead sheet | `calla/notation` (Verovio, loaded lazily) |
+| 4. lyrics only, with sections, 5. lyrics with chords | `calla/text` (HTML, no dependencies) |
+| code editor: highlighting, errors, two-way selection | `calla/codemirror` |
+| parser, model, GUI edits as text changes | `calla/core` |
+
+Format: [`docs/format.md`](docs/format.md). Examples: [`examples/`](examples). Plan and decisions: [`docs/PLAN.md`](docs/PLAN.md).
+
+## Usage
+
+```ts
+import { parse } from "calla/core";
+import { css, renderChordLyrics } from "calla/text";
+
+const { song, diagnostics } = parse(source); // diagnostics: { from, to, severity, message }[]
+el.innerHTML = renderChordLyrics(song, { transpose: 2 }); // + styles from `css`
+```
+
+Notation (needs `verovio`, about 2.5 MB gzipped, loaded on the first render):
+
+```ts
+import { NotationView, css, play } from "calla/notation";
+
+const view = new NotationView(el, { view: "leadsheet", editable: true }); // "chords" | "tab" | "lyrics" | "leadsheet"
+await view.setSong(song);
+view.on("select", ({ src }) => console.log(src)); // { from, to } in the source text
+view.select({ from: 120, to: 125 }); // highlight the notes from this source range
+const playback = play(song); // Web Audio; call from a user gesture
+view.destroy();
+```
+
+Editor (needs `@codemirror/*`) and editing in the notation:
+
+```ts
+import { EditorView, basicSetup } from "codemirror";
+import { applyEdit, calla, selectSrc } from "calla/codemirror";
+import { edit, parse } from "calla/core";
+
+const editor = new EditorView({ parent, doc: source, extensions: [basicSetup, calla()] });
+view.on("select", (e) => selectSrc(editor, e.src, { focus: false }));
+view.on("edit", (e) => {
+  const text = editor.state.doc.toString();
+  const change = edit(text, parse(text).song, e.src, e.action); // e.g. "up", "sharp", "dur:8", "text:Am7"
+  if (change) applyEdit(editor, change); // one text change = one Ctrl+Z
+});
+```
+
+A full example wiring everything together: [`playground/main.ts`](playground/main.ts).
+
+## Development
+
+```sh
+pnpm install
+pnpm dev        # playground: http://localhost:5173 (browser check: /check.html)
+pnpm test       # node --test, no test framework
+pnpm typecheck
+pnpm build      # dist/ (JS + .d.ts)
+```
+
+## Licence
+
+MIT © Miłosz Zajonc. Dependencies: Verovio LGPL-3.0 (an optional peer dependency, loaded lazily as a separate file), CodeMirror MIT.

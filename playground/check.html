@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>calla: browser check</title>
+  <style>
+    body { font: 14px system-ui, sans-serif; margin: 12px; }
+    table { border-collapse: collapse; } td, th { border: 1px solid #ccc; padding: 2px 6px; text-align: left; }
+    .ok { background: #d7f5dd; } .bad { background: #fbd5d5; }
+    .views { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 8px; margin-top: 12px; }
+    .views > div { border: 1px solid #eee; padding: 4px; overflow: hidden; max-height: 260px; }
+  </style>
+</head>
+<body>
+  <div id="summary">Loading…</div>
+  <div class="views" id="views"></div>
+  <script type="module" src="./check.ts"></script>
+</body>
+</html>

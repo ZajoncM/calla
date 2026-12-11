@@ -1,0 +1,95 @@
+{
+  "name": "calla",
+  "version": "0.1.0",
+  "description": "Song library: the .calla format (a LilyPond superset), text and notation views, an editor.",
+  "license": "MIT",
+  "author": "Miłosz Zajonc",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZajoncM/calla.git"
+  },
+  "homepage": "https://github.com/ZajoncM/calla#readme",
+  "bugs": {
+    "url": "https://github.com/ZajoncM/calla/issues"
+  },
+  "keywords": [
+    "music",
+    "song",
+    "lilypond",
+    "chords",
+    "lyrics",
+    "lead-sheet",
+    "tablature",
+    "notation",
+    "chordpro",
+    "verovio",
+    "codemirror"
+  ],
+  "type": "module",
+  "exports": {
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./text": {
+      "types": "./dist/text/index.d.ts",
+      "default": "./dist/text/index.js"
+    },
+    "./notation": {
+      "types": "./dist/notation/index.d.ts",
+      "default": "./dist/notation/index.js"
+    },
+    "./codemirror": {
+      "types": "./dist/codemirror/index.d.ts",
+      "default": "./dist/codemirror/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "dev": "vite",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build:playground": "vite build",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc",
+    "prepublishOnly": "pnpm typecheck && pnpm test",
+    "prepack": "pnpm build"
+  },
+  "peerDependencies": {
+    "verovio": "^6.4.1",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2"
+  },
+  "peerDependenciesMeta": {
+    "verovio": {
+      "optional": true
+    },
+    "@codemirror/language": {
+      "optional": true
+    },
+    "@codemirror/lint": {
+      "optional": true
+    },
+    "@codemirror/state": {
+      "optional": true
+    },
+    "@codemirror/view": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@types/node": "^26.6.11",
+    "codemirror": "^6.0.2",
+    "typescript": "^7.0.2",
+    "verovio": "^6.4.1",
+    "vite": "^8.4.2"
+  }
+}

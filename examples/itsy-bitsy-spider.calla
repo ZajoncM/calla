@@ -1,0 +1,37 @@
+% Classic LilyPond style: melody, chords and lyrics. A traditional nursery rhyme.
+\version "2.24.0"
+
+\header {
+  title = "Itsy Bitsy Spider"
+  composer = "traditional"
+}
+
+tune = \relative c'' {
+  \key c \major \time 6/8 \partial 8
+  g8 | c4 c8 c4 d8 | e4. e4 e8 | d4 c8 d4 e8 | c4. r4 e8 |
+  e4. f4 g8 | g4. f4 e8 | f4 g8 e4. | r4. r4 g,8 |
+  c4. d4 e8 | e4. d4 c8 | d4 e8 c4. | r4. r8 g8 g8 |
+  c4 c8 c4 d8 | e4. e4 e8 | d4 c8 d4 e8 | c2. \bar "|."
+}
+
+harmony = \chordmode {
+  \partial 8 s8 | c2. | c | g:7 | c | c | g:7 | g:7 | c |
+  c | g:7 | c | c | c | c | g:7 | c
+}
+
+words = \lyricmode {
+  The it -- sy bit -- sy spi -- der went up the wa -- ter spout.
+  Down came the rain and washed the spi -- der out.
+  Out came the sun and dried up all the rain,
+  and the it -- sy bit -- sy spi -- der went up the spout a -- gain.
+}
+
+\score {
+  <<
+    \new ChordNames \harmony
+    \new Voice = "m" \tune
+    \new Lyrics \lyricsto "m" \words
+  >>
+  \layout {}
+  \midi { \tempo 4 = 120 }
+}

@@ -1,0 +1,55 @@
+% Song style: parts, inheritance, chords in lyrics, performance order.
+% Structure and chords modelled on a real lead sheet; the lyrics are placeholders.
+\version "2.24.0"
+
+\header {
+  title = "Song structure (example)"
+  poet = "Lyricist"
+  composer = "Composer"
+  arranger = "Arranger"
+}
+
+global = { \key bes \major \time 4/4 \tempo 4 = 150 }
+
+\part "INTRO" {
+  \chords { g4.:m7 f8/a~ f2/a | bes2 bes:maj7/d | es1:sus2 | s1 }
+  \melody \relative c' { bes4. c8~ c2 | d4 f a bes | g1 | r1 }
+  \lyrics { Ooo }
+}
+
+\part "VERSE 1" {
+  \chords {
+    g4.:m7 f8/a~ f4./a bes8~ | bes2 bes:sus2/d | es1:sus2 | s1^"rhythm sim." |
+    g4.:m7 f8/a~ f4./a bes8~ | bes2 bes:sus2/d | es1:sus2 | s1
+  }
+  \chordlyrics {
+    [Gm7]First line of [F/A]verse [Bb]num[Bb2/D]ber one [Eb2]
+    [Gm7]Second line of [F/A]verse [Bb]num[Bb2/D]ber one [Eb2]
+  }
+}
+
+\part "PRE-CHORUS 1" {
+  \chordlyrics {
+    [Gm7]Before the [F/A]chorus, [Bb]line one [Bb2/D]and [Eb2]two
+    [Cm7]One [Bb2/D]more [Fsus4]
+  }
+}
+
+\part "CHORUS" {
+  \chordlyrics {
+    [Cm7]Chorus [Bb/D]line [Eb]one [Fsus4]and [Fsus4]on[F]ward [Bb]
+    [Cm7]Chorus [Bb/D]line [Eb]two [Fsus4]and [Fsus4]on[F]ward [F2/A]
+    [Gm7]Last line [Bb2/D]of the [Eb2]chorus
+  }
+}
+
+\part "VERSE 2" \like "VERSE 1" {
+  \chordlyrics {
+    [Gm7]First line of [F/A]verse [Bb]num[Bb2/D]ber two [Eb2]
+    [Gm7]Second line of [F/A]verse [Bb]num[Bb2/D]ber two [Eb2]
+  }
+}
+
+\part "INTERLUDE" \like "INTRO" {}
+
+\form { INTRO "VERSE 1" "PRE-CHORUS 1" CHORUS INTERLUDE "VERSE 2" "PRE-CHORUS 1" CHORUS CHORUS }
