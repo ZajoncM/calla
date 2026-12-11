@@ -24,7 +24,7 @@ try {
 for (const [path, text] of Object.entries(examples)) {
   const name = path.split("/").pop()!.replace(".calla", "");
   const { song } = parse(text);
-  // "names": notation with chord names, lyrics and note names in noteheads
+  // "names": notation with chord names, lyrics and note names in noteheads; "tab": notation with tablature
   for (const view of ["text", "chordtext", "chords", "names", "tab", "leadsheet", "chart"]) {
     const box = document.createElement("div");
     box.innerHTML = `<b>${name} / ${view}</b>`;
@@ -39,7 +39,8 @@ for (const [path, text] of Object.entries(examples)) {
         ok = el.querySelector(".calla-song") !== null; // the scale has no lyrics: 0 lines is valid too
         detail = `${el.querySelectorAll(".calla-line").length} lines`;
       } else {
-        const opts = view === "names" ? { view: "chords" as View, lyrics: true, noteNames: true } : { view: view as View };
+        const opts = view === "names" ? { view: "chords" as View, lyrics: true, noteNames: true }
+          : view === "tab" ? { view: "chords" as View, tab: true } : { view: view as View };
         const nv = new NotationView(el, { ...opts, editable: true, scale: 25 });
         await nv.setSong(song);
         const ids = el.querySelectorAll('[id^="src-"]').length;

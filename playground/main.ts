@@ -13,21 +13,20 @@ const out = $("out"), bar = $("bar"), diags = $("diags"), example = $<HTMLSelect
 document.head.append(Object.assign(document.createElement("style"), { textContent: textCss + notationCss }));
 
 const VIEWS: [string, string][] = [
-  ["chords", "1. Notation"], ["tab", "2. Tablature"], ["text", "3. Lyrics"], ["chordtext", "4. Lyrics + chords"],
-  ["leadsheet", "5. Lead sheet"], ["chart", "6. Chart"],
+  ["chords", "1. Notation"], ["text", "2. Lyrics"], ["chordtext", "3. Lyrics + chords"], ["leadsheet", "4. Lead sheet"], ["chart", "5. Chart"],
 ];
-let view = "chordtext", transpose = 0, show = { chords: true, lyrics: false }, song: Song | undefined, playback: Playback | undefined;
+let view = "chordtext", transpose = 0, show = { chords: true, lyrics: false, tab: false }, song: Song | undefined, playback: Playback | undefined;
 let notation: (NotationView & { view?: string }) | undefined;
 
 for (const [k, label] of VIEWS) bar.append(button(label, () => { view = k; render(); }, k));
 const tr = Object.assign(document.createElement("input"), { type: "number", value: "0", title: "transpose (semitones)", style: "width:4em" });
 tr.oninput = () => { transpose = Number(tr.value) || 0; render(); };
-// view 1: chord names and lyrics shown or hidden
-const toggles = ["chords", "lyrics"].map((k) => {
-  const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: show[k as keyof typeof show] });
+// view 1: chord names, lyrics and tablature shown or hidden
+const toggles = (["chords", "lyrics", "tab"] as const).map((k) => {
+  const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: show[k] });
   box.onchange = () => { show = { ...show, [k]: box.checked }; render(); };
   const label = document.createElement("label");
-  label.append(box, k === "chords" ? " Chords" : " Lyrics");
+  label.append(box, { chords: " Chords", lyrics: " Lyrics", tab: " Tab" }[k]);
   return label;
 });
 bar.append(tr, button("▶ / ■", togglePlay), ...toggles);

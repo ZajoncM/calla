@@ -13,8 +13,7 @@ import { css as textCss } from "../src/text/index.ts";
 
 const examples = import.meta.glob("../examples/*.calla", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const VIEWS: [View | "text" | "chordtext", string][] = [
-  ["chords", "1. Notation"], ["tab", "2. Tablature"], ["text", "3. Lyrics"], ["chordtext", "4. Lyrics + chords"],
-  ["leadsheet", "5. Lead sheet"], ["chart", "6. Chart"],
+  ["chords", "1. Notation"], ["text", "2. Lyrics"], ["chordtext", "3. Lyrics + chords"], ["leadsheet", "4. Lead sheet"], ["chart", "5. Chart"],
 ];
 
 function App() {
@@ -22,7 +21,7 @@ function App() {
   const [source, setSource] = useState(examples[path]);
   const [view, setView] = useState<(typeof VIEWS)[number][0]>("chordtext");
   const [transpose, setTranspose] = useState(0);
-  const [show, setShow] = useState({ chords: true, lyrics: false }); // view 1: chord names and lyrics shown or hidden
+  const [show, setShow] = useState({ chords: true, lyrics: false, tab: false }); // view 1: chord names, lyrics, tablature
   const [selected, setSelected] = useState<Src | null>(null);
   const { song, diagnostics } = useSong(source);
   const playback = usePlayback(song, { transpose });
@@ -58,8 +57,8 @@ function App() {
           {VIEWS.map(([k, label]) => <button key={k} aria-pressed={view === k} onClick={() => setView(k)}>{label}</button>)}
           <input type="number" value={transpose} title="transpose (semitones)" style={{ width: "4em" }} onChange={(e) => setTranspose(Number(e.target.value) || 0)} />
           <button onClick={playback.toggle}>{playback.playing ? "■" : "▶"}</button>
-          {view === "chords" && (["chords", "lyrics"] as const).map((k) => (
-            <label key={k}><input type="checkbox" checked={show[k]} onChange={(e) => setShow({ ...show, [k]: e.target.checked })} /> {k === "chords" ? "Chords" : "Lyrics"}</label>
+          {view === "chords" && (["chords", "lyrics", "tab"] as const).map((k) => (
+            <label key={k}><input type="checkbox" checked={show[k]} onChange={(e) => setShow({ ...show, [k]: e.target.checked })} /> {{ chords: "Chords", lyrics: "Lyrics", tab: "Tab" }[k]}</label>
           ))}
         </div>
         <div className="out">

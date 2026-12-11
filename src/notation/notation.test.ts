@@ -23,7 +23,7 @@ function render(mei: string): string {
 
 test("all examples render in all views without warnings, ids point into the source", () => {
   for (const name of ["itsy-bitsy-spider.calla", "guitar-scale.calla", "song-structure.calla"])
-    for (const opts of [{ view: "chords" }, { view: "chords", lyrics: true }, { view: "tab" }, { view: "leadsheet" }, { view: "chart" }] as const) {
+    for (const opts of [{ view: "chords" }, { view: "chords", lyrics: true }, { view: "chords", tab: true }, { view: "leadsheet" }, { view: "chart" }] as const) {
       const text = read(name), view = JSON.stringify(opts);
       const svg = render(toMei(parse(text).song, opts));
       const ids = [...svg.matchAll(/id="(src-[^"]+)"/g)].map((m) => parseId(m[1])!);
@@ -77,20 +77,20 @@ global = { \time 4/4 }
 
 test("tablature looks like a guitar tab: TAB clef, time signatures only on the notes staff", () => {
   const meters = (svg: string) => svg.match(/class="meterSig"/g)?.length ?? 0;
-  const tab = render(toMei(song(String.raw`\part "A" { \melody { \time 4/4 c4 d e f | \time 3/4 g4 a b } }`), { view: "tab" }));
+  const tab = render(toMei(song(String.raw`\part "A" { \melody { \time 4/4 c4 d e f | \time 3/4 g4 a b } }`), { view: "chords", tab: true }));
   assert.equal(tab.match(/class="clef"/g)?.length, 2, "a clef on both staves (treble, TAB)");
   assert.equal(meters(tab), 2, "4/4 and 3/4 on the notes staff only");
-  const mei = toMei(song(String.raw`\part "A" { \melody { c4 d e f } }`), { view: "tab" });
+  const mei = toMei(song(String.raw`\part "A" { \melody { c4 d e f } }`), { view: "chords", tab: true });
   assert.match(mei, /notationtype="tab.guitar"><clef shape="TAB" line="5"\/><meterSig visible="false"\/>/);
 });
 
 test("tablature: frets from the tuning and string numbers", () => {
-  const mei = toMei(parse(read("guitar-scale.calla")).song, { view: "tab" });
+  const mei = toMei(parse(read("guitar-scale.calla")).song, { view: "chords", tab: true });
   const frets = [...mei.matchAll(/tab\.course="(\d)" tab\.fret="(\d+)"/g)].map((m) => `${m[1]}:${m[2]}`);
   assert.deepEqual(frets.slice(0, 8), ["6:0", "6:1", "6:3", "5:0", "5:2", "5:3", "4:0", "4:2"]);
   assert.equal(frets.at(-1), "1:10");
   // no string number: lowest fret; drop D tuning
-  const auto = toMei(song(String.raw`\header { tuning = "drop d" } \part "A" { \melody { d,4 e, a, d } }`), { view: "tab" });
+  const auto = toMei(song(String.raw`\header { tuning = "drop d" } \part "A" { \melody { d,4 e, a, d } }`), { view: "chords", tab: true });
   assert.deepEqual([...auto.matchAll(/tab\.course="(\d)" tab\.fret="(\d+)"/g)].map((m) => `${m[1]}:${m[2]}`), ["6:0", "6:2", "5:0", "4:0"]);
 });
 
@@ -161,5 +161,5 @@ global = { \time 4/4 }
   // authors in the page header, each name once
   assert.match(chart, /<composer>Ann · Bob<\/composer>/);
   // slashes on the middle line of the guitar staff (treble clef an octave lower)
-  assert.match(toMei(song, { view: "tab" }), /oct="3" head.shape="slash"/);
+  assert.match(toMei(song, { view: "chords", tab: true }), /oct="3" head.shape="slash"/);
 });
