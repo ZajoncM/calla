@@ -108,7 +108,7 @@ function render(original: Song, { transpose = 0, ...opts }: TextOptions, chords:
   const h = song.header;
   let out = "";
   if (opts.header !== false && (h.title || h.poet || h.composer)) {
-    const credits = [h.poet, h.composer, h.arranger].filter(Boolean).map((s) => esc(s!)).join(" · ");
+    const credits = [...new Set([h.poet, h.composer, h.arranger].filter(Boolean))].map((s) => esc(s!)).join(" · ");
     out += `<header class="calla-header">${h.title ? `<h1 class="calla-title">${esc(h.title)}</h1>` : ""}${credits ? `<p class="calla-credits">${credits}</p>` : ""}</header>`;
   }
   const byName = new Map(song.parts.map((p) => [p.name, p]));

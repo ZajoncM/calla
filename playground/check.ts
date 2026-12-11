@@ -24,7 +24,7 @@ try {
 for (const [path, text] of Object.entries(examples)) {
   const name = path.split("/").pop()!.replace(".calla", "");
   const { song } = parse(text);
-  for (const view of ["text", "chordtext", "chords", "tab", "lyrics", "leadsheet"]) {
+  for (const view of ["text", "chordtext", "chords", "tab", "lyrics", "leadsheet", "chart"]) {
     const box = document.createElement("div");
     box.innerHTML = `<b>${name} / ${view}</b>`;
     const el = document.createElement("div");

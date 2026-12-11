@@ -14,7 +14,7 @@ document.head.append(Object.assign(document.createElement("style"), { textConten
 
 const VIEWS: [string, string][] = [
   ["chords", "1. Notation + chords"], ["tab", "2. Tablature"], ["lyrics", "3. Notation + lyrics"],
-  ["text", "4. Lyrics"], ["chordtext", "5. Lyrics + chords"], ["leadsheet", "6. Lead sheet"],
+  ["text", "4. Lyrics"], ["chordtext", "5. Lyrics + chords"], ["leadsheet", "6. Lead sheet"], ["chart", "7. Chart"],
 ];
 let view = "chordtext", transpose = 0, song: Song | undefined, playback: Playback | undefined;
 let notation: (NotationView & { view?: string }) | undefined;

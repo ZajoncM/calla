@@ -50,7 +50,8 @@ export type AttrData =
   | { kind: "tempo"; text?: string; unit?: Duration; bpm?: number }
   | { kind: "partial"; duration: Duration }
   | { kind: "bar"; style: string }
-  | { kind: "mark"; text: string };
+  | { kind: "mark"; text: string }
+  | { kind: "break" };
 export type AttrEvent = AttrData & { start: number; src: Src };
 export type RepeatEvent = Timed & { kind: "repeat"; times: number; body: MusicEvent[]; alternatives: MusicEvent[][] };
 export type TupletEvent = Timed & { kind: "tuplet"; num: number; den: number; body: MusicEvent[] };

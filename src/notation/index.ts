@@ -1,7 +1,7 @@
 // Notation views (1, 2, 3, 6) in the browser: Verovio loaded lazily, SVG ids = source positions.
 import { keyAction } from "../core/index.ts";
 import type { EditAction, Song, Src } from "../core/index.ts";
-import { parseId, toMei } from "./mei.ts";
+import { STAFFLESS, parseId, toMei } from "./mei.ts";
 import type { MeiOptions } from "./mei.ts";
 
 export { parseId, toMei, VIEWS } from "./mei.ts";
@@ -103,7 +103,8 @@ export class NotationView {
     this.#width = this.#el.clientWidth;
     tk.setOptions({
       scale, pageWidth: Math.max(600, ((this.#width - 24) * 100) / scale), pageHeight: 60000, adjustPageHeight: true,
-      breaks: "auto", footer: "none", svgAdditionalAttribute: ["note@label"],
+      // chart: line breaks as encoded (each part, every N bars), page breaks automatic
+      breaks: o.view === "chart" ? "line" : "auto", footer: "none", svgAdditionalAttribute: ["note@label"],
       spacingStaff: 8, // notes staff and tablature close together, like in guitar tabs (Verovio's default is 12)
       ...o.verovio,
     });
@@ -111,6 +112,8 @@ export class NotationView {
     let svg = "";
     for (let p = 1; p <= tk.getPageCount(); p++) svg += tk.renderToSVG(p);
     this.#el.innerHTML = svg;
+    // chart: systems of parts without a melody lose their staff lines (each part starts its own system)
+    for (const m of this.#el.querySelectorAll(`g.measure[id^="${STAFFLESS}"]`)) m.closest("g.system")?.classList.add(STAFFLESS);
     if (this.#toolbar) this.#el.append(this.#toolbar);
     if (names) this.#noteNames();
     this.select(this.#selected);
@@ -285,6 +288,8 @@ export function promptAt(container: HTMLElement, target: Element, value: string)
 /** Default styles: highlight and note names; colours via CSS variables. */
 export const css = `
 .calla-selected, .calla-selected * { fill: var(--calla-selected, #1a73e8); color: var(--calla-selected, #1a73e8); }
+g.harm text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.calla-staffless g.staff > path, .calla-staffless g.ledgerLines, .calla-staffless g.clef, .calla-staffless g.keySig, .calla-staffless g.meterSig { display: none; }
 .calla-name-bg { fill: var(--calla-name-bg, #fff); stroke: currentColor; stroke-width: 14; }
 .calla-name { fill: var(--calla-name-color, #000); font-family: system-ui, sans-serif; font-weight: 700; }
 [id^="src-"] { cursor: pointer; }

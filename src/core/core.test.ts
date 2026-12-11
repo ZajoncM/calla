@@ -167,3 +167,14 @@ test("the parser never throws on incomplete text", () => {
     }
   }
 });
+
+test("text above a chord with a modifier: c1:sus2^\"build up\"", () => {
+  const { song, diagnostics } = parse(String.raw`\version "2.24.0"
+\part "A" { \chords { des1:sus2^"build up" c1:7^3 } }`);
+  // ^3 (a LilyPond removal) still belongs to the modifier: only an "unsupported" warning, no syntax error
+  assert.deepEqual(diagnostics.map((d) => d.message), ["Unsupported chord modifier ':7^3'"]);
+  const [a, b] = song.parts[0].chords!.filter((e) => e.kind === "chord");
+  assert.equal(a.chord.quality, "sus2");
+  assert.deepEqual(a.markups, [{ text: "build up", place: "above" }]);
+  assert.equal(b.markups.length, 0);
+});

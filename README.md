@@ -7,7 +7,7 @@ It runs in the browser, in Tauri (desktop and mobile) and in Node, with no serve
 
 | View | Module |
 |---|---|
-| 1. notation with chords, 2. guitar tablature, 3. notation with lyrics (note names in noteheads), 6. lead sheet | `calla/notation` (Verovio, loaded lazily) |
+| 1. notation with chords, 2. guitar tablature, 3. notation with lyrics (note names in noteheads), 6. lead sheet, 7. chord chart (staves only where there is a melody) | `calla/notation` (Verovio, loaded lazily) |
 | 4. lyrics only, with sections, 5. lyrics with chords | `calla/text` (HTML, no dependencies) |
 | code editor: highlighting, errors, two-way selection | `calla/codemirror` |
 | parser, model, GUI edits as text changes | `calla/core` |
@@ -30,7 +30,7 @@ Notation (needs `verovio`, about 2.5 MB gzipped, loaded on the first render):
 ```ts
 import { NotationView, css, play } from "calla/notation";
 
-const view = new NotationView(el, { view: "leadsheet", editable: true }); // "chords" | "tab" | "lyrics" | "leadsheet"
+const view = new NotationView(el, { view: "leadsheet", editable: true }); // "chords" | "tab" | "lyrics" | "leadsheet" | "chart"
 await view.setSong(song);
 view.on("select", ({ src }) => console.log(src)); // { from, to } in the source text
 view.select({ from: 120, to: 125 }); // highlight the notes from this source range

@@ -1,10 +1,11 @@
-// Model → MEI (XML) for Verovio: views 1 (notation with chords), 2 (tablature), 3 (notation with lyrics), 6 (lead sheet).
+// Model → MEI (XML) for Verovio: views 1 (notation with chords), 2 (tablature), 3 (notation with lyrics), 6 (lead sheet),
+// 7 (chart: a band chord chart, staves only where there is a melody).
 // A pure function, no DOM and no Verovio. Every element has xml:id = src-<from>-<to>-<n>, i.e. its source position.
 import { WHOLE, chordOnsets, formatChord, lyricTimeline, midi, transposeSong } from "../core/index.ts";
-import type { AttrEvent, ChordEvent, ChordSymbol, Duration, MusicEvent, NoteEvent, Part, Pitch, Song, Src, Syllable } from "../core/index.ts";
+import type { AttrEvent, ChordEvent, ChordSymbol, Duration, Markup, MusicEvent, NoteEvent, Part, Pitch, Song, Src, Syllable } from "../core/index.ts";
 import { absolute, keySignature, parsePitchName } from "../core/pitch.ts";
 
-export type View = "chords" | "tab" | "lyrics" | "leadsheet";
+export type View = "chords" | "tab" | "lyrics" | "leadsheet" | "chart";
 export type MeiOptions = {
   view?: View;
   /** staff with notes (false with tablature: tablature only) */
@@ -24,6 +25,11 @@ export type MeiOptions = {
   repeats?: "full" | "skip";
   /** transposition in semitones */
   transpose?: number;
+  /** chord chart: a staff only for parts with a melody; other parts show chord names, with rhythm slashes only
+   * where \chords writes a rhythm; each part on a new line */
+  chart?: boolean;
+  /** chart: bars per line (default 4) when the part has no \break */
+  barsPerLine?: number;
 };
 
 /** View presets; any option can be overridden. */
@@ -32,7 +38,11 @@ export const VIEWS: Record<View, MeiOptions> = {
   tab: { tab: true, chords: true },
   lyrics: { lyrics: true },
   leadsheet: { slashes: true, chords: true, simile: true },
+  chart: { chart: true, chords: true },
 };
+
+/** Chart: id prefix of bars without a staff; NotationView hides the staff lines of their systems. */
+export const STAFFLESS = "calla-staffless";
 
 /** Source position from an SVG/MEI element id. */
 export function parseId(id: string): Src | null {
@@ -68,6 +78,10 @@ type L = {
   strings: (number | null)[];
   ev?: NoteEvent;
   slash?: boolean;
+  /** a slash from a spacer (s1): no chord of its own */
+  spacer?: boolean;
+  /** text above/below a chord or spacer (notes keep theirs on ev) */
+  markups?: Markup[];
   tieIn: boolean;
   tieOut: boolean;
   /** note in a tuplet: the written duration stays */
@@ -95,12 +109,12 @@ function flatten(events: MusicEvent[], slash: boolean, out: Item[], m: Marks, st
         break;
       case "chord":
         if (!slash) break;
-        out.push({ ...base, kind: "note", dur: e.duration, pitches: [SLASH], slash: true, tieIn: st.tie, tieOut: e.tie });
+        out.push({ ...base, kind: "note", dur: e.duration, pitches: [SLASH], slash: true, markups: e.markups, tieIn: st.tie, tieOut: e.tie });
         st.tie = e.tie;
         break;
       case "rest": {
         const kind = e.variant === "measure" ? "mrest" : e.variant === "spacer" ? (slash ? "note" : "space") : "rest";
-        out.push({ ...base, kind, dur: e.duration, pitches: kind === "note" ? [SLASH] : [], slash: kind === "note", tieIn: false });
+        out.push({ ...base, kind, dur: e.duration, pitches: kind === "note" ? [SLASH] : [], slash: kind === "note", spacer: e.variant === "spacer", markups: e.markups, tieIn: false });
         st.tie = false;
         break;
       }
@@ -195,14 +209,15 @@ const CLEFS: Record<string, string> = {
   bass_8: 'clef.shape="F" clef.line="4" clef.dis="8" clef.dis.place="below"',
 };
 
-/** Chord name for MEI: Gm⁷ (superscript digits), ♭/♯. */
+/** Chord name for MEI: Gm⁷ (superscript extensions), ♭/♯. */
 function harmText(c: ChordSymbol, o: MeiOptions): string {
   const sym = { flat: "♭", sharp: "♯" };
   let q = c.quality;
   if (o.sus2As2 && q.startsWith("sus2")) q = "2" + q.slice(4);
   const m = /^(m(?!aj)|min)?(.*)$/.exec(q)!;
-  return esc(formatChord({ root: c.root, quality: m[1] ?? "" }, sym)) + (m[2] ? `<rend rend="sup">${esc(m[2])}</rend>` : "") +
-    (c.bass ? "/" + esc(formatChord({ root: c.bass, quality: "" }, sym)) : "");
+  // bold (sans-serif: css); large in the chart, as on band chord charts (other views pack bars tighter: names would collide)
+  return `<rend fontweight="bold"${o.chart ? ' fontsize="x-large"' : ""}>${esc(formatChord({ root: c.root, quality: m[1] ?? "" }, sym)) +
+    (m[2] ? `<rend rend="sup">${esc(m[2])}</rend>` : "") + (c.bass ? "/" + esc(formatChord({ root: c.bass, quality: "" }, sym)) : "")}</rend>`;
 }
 
 // ---------- tablature ----------
@@ -265,7 +280,7 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
     parts.push(p);
   }
 
-  type Measure = { xml: string[]; ctl: string[]; left?: string; right?: string; ending?: number; scoreDef?: string; metcon?: boolean };
+  type Measure = { xml: string[]; ctl: string[]; left?: string; right?: string; ending?: number; scoreDef?: string; metcon?: boolean; sb?: boolean; staffless?: boolean };
   const measures: Measure[] = [];
   let key = keySig(undefined), meter = "", clef = "", firstDef = "", tempo = "";
 
@@ -278,7 +293,9 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
         kind: "chord", start: i * len, ticks: len, duration: { base: 1, dots: 0 }, chord: s.chord!, tie: false, markups: [], src: s.chord!.src,
       }))];
     }
-    const slash = (!!o.slashes && !!chordEvents) || !part.melody;
+    const slash = o.chart ? !part.melody : (!!o.slashes && !!chordEvents) || !part.melody;
+    // Chart: slashes only for a rhythm written in \chords (not for spacers or \chordlyrics chords).
+    const rhythm = !o.chart || !!part.chords;
     const staffEvents = slash ? chordEvents : part.melody;
     if (!staffEvents) continue;
     const m = marks();
@@ -287,6 +304,7 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
     if (slash && part.melody) for (const e of part.melody) if (!("ticks" in e) && !m.attrs.some((a) => a.kind === e.kind && a.start === e.start)) m.attrs.push(e);
     if (!items.length) continue;
     const onsets = o.chords && chordEvents ? chordOnsets(chordEvents) : [];
+    const breaks = new Set([...m.attrs, ...(chordEvents ?? []), ...(part.melody ?? [])].filter((e) => e.kind === "break").map((e) => e.start));
     const bs = bars(m.attrs, Math.max(endOf(staffEvents), chordEvents ? endOf(chordEvents) : 0));
     const perBar = splitBars(items, bs);
 
@@ -316,6 +334,8 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
 
     bs.forEach((bar, bi) => {
       const mm: Measure = { xml: [], ctl: [] };
+      if (o.chart && measures.length && (breaks.size ? bi === 0 || breaks.has(bar.start) : bi % (o.barsPerLine ?? 4) === 0)) mm.sb = true;
+      if (o.chart && !part.melody) mm.staffless = true;
       measures.push(mm);
       const end = bar.start + bar.len;
       if (bar.offset) mm.metcon = false;
@@ -357,6 +377,9 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
       const simile = !!o.simile && slash && bi > 0 && flat.length > 0 && sig === prevSig;
       prevSig = sig;
 
+      // directions on chords and spacers ("rhythm sim."); kept with % too
+      for (const l of flat) for (const mk of l.markups ?? []) mm.ctl.push(`<dir ${at(l.start)} place="${mk.place}">${esc(mk.text)}</dir>`);
+
       if (simile) {
         if (S) mm.xml.push(`<staff n="${S}"><layer n="1"><mRpt num.visible="false"/></layer></staff>`);
         if (TAB) mm.xml.push(`<staff n="${TAB}"><layer n="1"><mRpt/></layer></staff>`);
@@ -367,17 +390,25 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
       const accState = new Map<string, number>();
       const beat = den(m.attrs, bar.start) === 8 && (bar.len + bar.offset) % (3 * WHOLE / 8) === 0 ? (3 * WHOLE) / 8 : WHOLE / 4;
       const beatOf = (t: number) => Math.floor((t - bar.start + bar.offset) / beat);
+      // Chord charts: a bar of plain chords (on the beat, whole beats, no ties) → one stemless slash per beat
+      // slashes on the middle line, also with the guitar clef (an octave lower)
+      const slashOct = (clef || CLEFS[o.tab || song.header.tuning ? "treble_8" : "treble"]).includes('clef.dis="8"') ? 3 : 4;
+      const beatDur = `dur="4"${beat === WHOLE / 4 ? "" : ' dots="1"'}`;
+      const plain = slash && rhythm && flat.length > 0 && flat.every((l) => l.kind === "note" && l.slash && !(o.chart && l.spacer) && !l.tup &&
+        !l.tieIn && !l.tieOut && (l.start - bar.start + bar.offset) % beat === 0 && l.ticks % beat === 0);
       const beamable = (l: Item) => l.kind === "note" && durs(l)[0].base >= 8 && durs(l).length === 1;
 
       const noteXml = (l: L): string => {
+        if (plain) return Array.from({ length: l.ticks / beat }, () =>
+          `<note xml:id="${id(l.src)}" ${beatDur} pname="b" oct="${slashOct}" head.shape="slash" stem.visible="false"></note>`).join("");
         const ds = durs(l);
         return ds.map((d, di) => {
           const tieIn = di > 0 || l.tieIn, tieOut = di < ds.length - 1 || l.tieOut;
           const tie = tieIn && tieOut ? "m" : tieIn ? "t" : tieOut ? "i" : "";
           const dur = `dur="${d.base}"${d.dots ? ` dots="${d.dots}"` : ""}`;
-          if (l.kind !== "note") {
+          if (l.kind !== "note" || (l.slash && (!rhythm || l.spacer))) {
             if (l.kind === "mrest") return `<mRest xml:id="${id(l.src)}"/>`;
-            return l.kind === "space" ? `<space ${dur}/>` : `<rest xml:id="${id(l.src)}" ${dur}/>`;
+            return l.kind === "space" || l.kind === "note" ? `<space ${dur}/>` : `<rest xml:id="${id(l.src)}" ${dur}/>`;
           }
           const nid = id(l.src);
           const first = di === 0 && l.head;
@@ -391,7 +422,7 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
             else if (p.alter) acc = ` accid.ges="${ACCID_GES[p.alter]}"`;
             if (!l.slash) accState.set(kk, p.alter);
             const label = "CDEFGAB"[p.step] + (p.alter > 0 ? "♯".repeat(p.alter) : "♭".repeat(-p.alter));
-            return `pname="${PNAME[p.step]}" oct="${p.octave}"${acc}${l.slash ? "" : ` label="${label}"`}`;
+            return `pname="${PNAME[p.step]}" oct="${l.slash ? slashOct : p.octave}"${acc}${l.slash ? "" : ` label="${label}"`}`;
           });
           const ev = first ? l.ev : undefined;
           const inner = (ev ? artics(ev) : "") + (first && ev ? (lyr.get(ev) ?? []).filter(Boolean).join("") : "");
@@ -449,9 +480,10 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
       if (mm.ending) body += `<ending n="${mm.ending}">`;
       ending = mm.ending;
     }
+    if (mm.sb) body += "<sb/>";
     if (mm.scoreDef) body += mm.scoreDef;
     const attrs = `${mm.left ? ` left="${mm.left}"` : ""}${mm.right ? ` right="${mm.right}"` : ""}${mm.metcon === false ? ' metcon="false"' : ""}`;
-    body += `<measure n="${i + 1}"${attrs}>${mm.xml.join("")}${mm.ctl.join("")}</measure>`;
+    body += `<measure ${mm.staffless ? `xml:id="${STAFFLESS}-${i + 1}" ` : ""}n="${i + 1}"${attrs}>${mm.xml.join("")}${mm.ctl.join("")}</measure>`;
   });
   if (ending) body += "</ending>";
 
@@ -460,7 +492,10 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
     (TAB ? `<staffDef n="${TAB}" lines="${open.length}" notationtype="tab.guitar">${TAB_LOOK}<tuning>${open.map((mid, i) =>
       `<course n="${i + 1}" pname="${PNAME[pcOf(mid).step]}"${pcOf(mid).alter ? ` accid="${ACCID[pcOf(mid).alter]}"` : ""} oct="${Math.floor(mid / 12) - 1}"/>`).join("")}</tuning></staffDef>` : "");
   const h = song.header;
-  const head = `<meiHead><fileDesc><titleStmt><title>${esc(h.title ?? "")}</title>${h.subtitle ? `<title type="subordinate">${esc(h.subtitle)}</title>` : ""}<respStmt>${
+  // Verovio's page header shows the title and <composer> (on the right): all authors there, each name once
+  const credits = [...new Set([h.poet, h.composer, h.arranger].filter(Boolean))].map((s) => esc(s!)).join(" · ");
+  const head = `<meiHead><fileDesc><titleStmt><title>${esc(h.title ?? "")}</title>${h.subtitle ? `<title type="subordinate">${esc(h.subtitle)}</title>` : ""}${
+    credits ? `<composer>${credits}</composer>` : ""}<respStmt>${
     h.composer ? `<persName role="composer">${esc(h.composer)}</persName>` : ""}${h.poet ? `<persName role="lyricist">${esc(h.poet)}</persName>` : ""}${
     h.arranger ? `<persName role="arranger">${esc(h.arranger)}</persName>` : ""}</respStmt></titleStmt><pubStmt/></fileDesc></meiHead>`;
   return `<?xml version="1.0" encoding="UTF-8"?><mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.1">${head}<music><body><mdiv><score>` +

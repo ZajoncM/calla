@@ -23,7 +23,7 @@ function render(mei: string): string {
 
 test("all examples render in all views without warnings, ids point into the source", () => {
   for (const name of ["itsy-bitsy-spider.calla", "guitar-scale.calla", "song-structure.calla"])
-    for (const view of ["chords", "tab", "lyrics", "leadsheet"] as View[]) {
+    for (const view of ["chords", "tab", "lyrics", "leadsheet", "chart"] as View[]) {
       const text = read(name);
       const svg = render(toMei(parse(text).song, { view }));
       const ids = [...svg.matchAll(/id="(src-[^"]+)"/g)].map((m) => parseId(m[1])!);
@@ -42,6 +42,32 @@ test("notation with lyrics: syllables, hyphens, key", () => {
   const s = parseId(syl[1])!;
   assert.equal(text.slice(s.from, s.to), "Down");
   assert.match(toMei(parse(read("song-structure.calla")).song), /keysig="2f"/);
+});
+
+test("chart: melody parts on a staff, other parts chords only (rhythm where written), 4 bars per line", () => {
+  const text = String.raw`\version "2.24.0"
+global = { \time 4/4 }
+\part "INTRO" { \chords { c1 g1 } \melody { c'4 d' e' f' | g'1 } }
+\part "VERSE" { \chords { c4. g8~ g2 | a1:m | s1^"rhythm sim." | f1 | c1 | g1 } }
+\part "CHORUS" { \chordlyrics { [F]one [C]two } }`;
+  const mei = toMei(parse(text).song, { view: "chart" });
+  const measures = mei.split("<measure ").slice(1);
+  assert.equal(measures.length, 2 + 6 + 2);
+  const slashes = (m: string) => m.match(/head.shape="slash"/g)?.length ?? 0;
+  // INTRO: the melody, on a staff
+  assert.ok(!measures[0].startsWith('xml:id="calla-staffless') && /pname="c" oct="4"/.test(measures[0]) && slashes(measures[0]) === 0);
+  // VERSE: written rhythm as slashes; "rhythm sim." spacer and the rest as chords only; no staff
+  assert.ok(measures.slice(2, 8).every((m) => m.startsWith('xml:id="calla-staffless')));
+  assert.equal(slashes(measures[2]), 3);
+  assert.equal(slashes(measures[4]), 0);
+  assert.match(measures[4], /<dir staff="1" tstamp="1" place="above">rhythm sim.<\/dir>/, "a direction on a spacer is kept");
+  assert.match(toMei(parse(text).song, { view: "leadsheet" }), />rhythm sim.<\/dir>/, "also in the lead sheet");
+  // CHORUS from \chordlyrics: no rhythm, chord names only
+  assert.equal(slashes(measures[8]) + slashes(measures[9]), 0);
+  assert.equal(measures[8].match(/<harm /g)?.length, 1);
+  // a new line for each part and every 4 bars: INTRO | VERSE ×4 | VERSE ×2 | CHORUS
+  assert.equal(mei.match(/<sb\/>/g)?.length, 3);
+  assert.equal(toMei(parse(text).song, { view: "chart", barsPerLine: 2 }).match(/<sb\/>/g)?.length, 4);
 });
 
 test("tablature looks like a guitar tab: TAB clef, time signatures only on the notes staff", () => {
@@ -105,4 +131,30 @@ test("playback: melody and chord tones in \\form order", () => {
   const mel = t.filter((x) => !x.chord).map((x) => `${x.start}:${x.ticks}:${x.midis}`);
   assert.deepEqual(mel, ["0:5760:60", "5760:1920:62", "7680:5760:60", "13440:1920:62"]);
   assert.deepEqual(t.filter((x) => x.chord).map((x) => x.midis), [[48, 52, 55], [48, 52, 55]]);
+});
+
+test("chord charts: plain bars as one stemless slash per beat, written rhythm kept; \\break; no % in the chart", () => {
+  const text = String.raw`\version "2.24.0"
+\header { title = "T" poet = "Ann" composer = "Ann" arranger = "Bob" }
+global = { \time 4/4 }
+\part "A" { \chords { c1 | c1 | g2 f2 | c4. g8~ g2 | \break a1:m | f1 } }`;
+  const song = parse(text).song;
+  for (const view of ["leadsheet", "chart"] as View[]) {
+    const ms = toMei(song, { view }).split("<measure ").slice(1);
+    const beats = (m: string) => m.match(/head.shape="slash" stem.visible="false"/g)?.length ?? 0;
+    assert.equal(beats(ms[0]), 4, view);
+    assert.equal(beats(ms[2]), 4, view);
+    assert.equal(beats(ms[3]), 0, `${view}: written rhythm stays`);
+    assert.match(ms[3], /dots="1"/);
+  }
+  const chart = toMei(song, { view: "chart" });
+  assert.doesNotMatch(chart, /mRpt/);
+  assert.match(toMei(song, { view: "leadsheet" }), /mRpt/);
+  // \break replaces the 4-bar default: lines 1–4 | 5–6
+  assert.equal(chart.match(/<sb\/>/g)?.length, 1);
+  assert.match(chart, /<sb\/><measure [^>]*n="5"/);
+  // authors in the page header, each name once
+  assert.match(chart, /<composer>Ann · Bob<\/composer>/);
+  // slashes on the middle line of the guitar staff (treble clef an octave lower)
+  assert.match(toMei(song, { view: "tab" }), /oct="3" head.shape="slash"/);
 });

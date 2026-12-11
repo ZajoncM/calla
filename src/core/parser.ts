@@ -58,7 +58,7 @@ const ARTIC_SHORT = new Map([[".", "staccato"], [">", "accent"], ["-", "tenuto"]
   ["+", "stopped"], ["!", "staccatissimo"], ["_", "portato"]]);
 const KEY_MODES = ["major", "minor", "ionian", "dorian", "phrygian", "lydian", "mixolydian", "aeolian", "locrian"];
 /** Commands with no effect on the model (appearance is up to the renderer). */
-const IGNORED = new Set(["easyHeadsOn", "easyHeadsOff", "autoBeamOn", "autoBeamOff", "break", "noBreak", "pageBreak", "default"]);
+const IGNORED = new Set(["easyHeadsOn", "easyHeadsOff", "autoBeamOn", "autoBeamOff", "noBreak", "pageBreak", "default"]);
 const SETTINGS = new Set(["override", "set", "unset", "revert", "tweak"]);
 const PART_BLOCKS = new Set(["chords", "melody", "lyrics", "chordlyrics"]);
 
@@ -639,6 +639,8 @@ class Parser {
         }
         return attr({ kind: "bar", style: this.string() });
       }
+      case "break":
+        return attr({ kind: "break" });
       case "mark": {
         this.ws();
         if (this.ch() === '"') return attr({ kind: "mark", text: this.string() });
@@ -806,7 +808,7 @@ class Parser {
     let mods = "";
     if (this.ch() === ":") {
       this.i++;
-      mods = this.re(/[a-z0-9.+\-^]*/y) ?? "";
+      mods = this.re(/(?:[a-z0-9.+\-]|\^(?=\d))*/y) ?? ""; // ^ only before a digit (c:7^3), not ^"text"
     }
     let bass: PitchClass | undefined;
     if (this.ch() === "/") {

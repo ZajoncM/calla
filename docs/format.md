@@ -150,7 +150,7 @@ The lead sheet takes the chord rhythm from `\chords`. Without `\chords` it shows
 | Rhythm | `1 2 4 8 16 32`, dots, duration carry, `r`, `R1`, `s`, `~`, `\tuplet 3/2 { }`, `\partial` |
 | Note chords | `<c e g>4` |
 | Articulation | `( )` slur, `[ ]` beam, `-.` `->` `--`, `\fermata`, dynamics `\p \f \mf \< \! \>` |
-| Bar structure | `\key`, `\time`, `\clef`, `\tempo`, `\bar`, `\repeat volta n { }` + `\alternative`, `\mark` |
+| Bar structure | `\key`, `\time`, `\clef`, `\tempo`, `\bar`, `\repeat volta n { }` + `\alternative`, `\mark`, `\break` (line breaks in the chart view; without one: 4 bars per line; at the end of a part: the whole part on one line) |
 | Text above/below | `^"text"`, `_"text"` on a note or chord (e.g. `^"build up"`) |
 | Chords | `\chordmode` / `\chords`: root, `/bass`, modifiers `m 7 maj7 m7 dim dim7 aug sus2 sus4 6 9 11 13` |
 | Lyrics | `\lyricmode` / `\lyrics`: `--`, `__`, `_`, quotes, `\lyricsto`, `\addlyrics` |

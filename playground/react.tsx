@@ -14,7 +14,7 @@ import { css as textCss } from "../src/text/index.ts";
 const examples = import.meta.glob("../examples/*.calla", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const VIEWS: [View | "text" | "chordtext", string][] = [
   ["chords", "1. Notation + chords"], ["tab", "2. Tablature"], ["lyrics", "3. Notation + lyrics"],
-  ["text", "4. Lyrics"], ["chordtext", "5. Lyrics + chords"], ["leadsheet", "6. Lead sheet"],
+  ["text", "4. Lyrics"], ["chordtext", "5. Lyrics + chords"], ["leadsheet", "6. Lead sheet"], ["chart", "7. Chart"],
 ];
 
 function App() {
