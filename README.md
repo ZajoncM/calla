@@ -2,13 +2,13 @@
 
 [![CI](https://github.com/ZajoncM/calla/actions/workflows/ci.yml/badge.svg)](https://github.com/ZajoncM/calla/actions/workflows/ci.yml)
 
-A song library in plain TypeScript: its own `.calla` format (a superset of LilyPond syntax), six views and an editor.
+A song library in plain TypeScript: its own `.calla` format (a superset of LilyPond syntax), four views and an editor.
 It runs in the browser, in Tauri (desktop and mobile) and in Node, with no server and no framework.
 
 | View | Module |
 |---|---|
 | notation (chord names, lyrics and guitar tablature each shown or hidden; optional note names in noteheads), lead sheet, chord chart (staves only where there is a melody) | `calla/notation` (Verovio, loaded lazily) |
-| 4. lyrics only, with sections, 5. lyrics with chords | `calla/text` (HTML, no dependencies) |
+| lyrics with sections, with or without chords (`renderChordLyrics` / `renderLyrics`) | `calla/text` (HTML, no dependencies) |
 | code editor: highlighting, errors, two-way selection | `calla/codemirror` |
 | parser, model, GUI edits as text changes | `calla/core` |
 | React hooks and components for all of the above | `calla/react`, `calla/react/editor` |

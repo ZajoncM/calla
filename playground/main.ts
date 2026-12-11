@@ -13,9 +13,9 @@ const out = $("out"), bar = $("bar"), diags = $("diags"), example = $<HTMLSelect
 document.head.append(Object.assign(document.createElement("style"), { textContent: textCss + notationCss }));
 
 const VIEWS: [string, string][] = [
-  ["chords", "1. Notation"], ["text", "2. Lyrics"], ["chordtext", "3. Lyrics + chords"], ["leadsheet", "4. Lead sheet"], ["chart", "5. Chart"],
+  ["chords", "1. Notation"], ["text", "2. Lyrics"], ["leadsheet", "3. Lead sheet"], ["chart", "4. Chart"],
 ];
-let view = "chordtext", transpose = 0, show = { chords: true, lyrics: false, tab: false }, song: Song | undefined, playback: Playback | undefined;
+let view = "text", textChords = true, transpose = 0, show = { chords: true, lyrics: false, tab: false }, song: Song | undefined, playback: Playback | undefined;
 let notation: (NotationView & { view?: string }) | undefined;
 
 for (const [k, label] of VIEWS) bar.append(button(label, () => { view = k; render(); }, k));
@@ -29,7 +29,12 @@ const toggles = (["chords", "lyrics", "tab"] as const).map((k) => {
   label.append(box, { chords: " Chords", lyrics: " Lyrics", tab: " Tab" }[k]);
   return label;
 });
-bar.append(tr, button("▶ / ■", togglePlay), ...toggles);
+// view 2: chords above the lyrics shown or hidden
+const textToggle = document.createElement("label");
+textToggle.append(Object.assign(document.createElement("input"), {
+  type: "checkbox", checked: textChords, onchange: (e: Event) => { textChords = (e.target as HTMLInputElement).checked; render(); },
+}), " Chords");
+bar.append(tr, button("▶ / ■", togglePlay), ...toggles, textToggle);
 
 for (const path of Object.keys(examples)) example.append(new Option(path.split("/").pop()!, path));
 example.value = Object.keys(examples).find((p) => p.includes("song-structure")) ?? Object.keys(examples)[0];
@@ -71,14 +76,15 @@ function highlight() {
 function render() {
   if (!song) return;
   for (const b of bar.querySelectorAll<HTMLButtonElement>("button[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === view));
-  if (view === "text" || view === "chordtext") {
+  textToggle.hidden = view !== "text";
+  for (const t of toggles) t.hidden = view !== "chords";
+  if (view === "text") {
     notation?.destroy();
     notation = undefined;
-    out.innerHTML = (view === "text" ? renderLyrics : renderChordLyrics)(song, { transpose });
+    out.innerHTML = (textChords ? renderChordLyrics : renderLyrics)(song, { transpose });
     highlight();
     return;
   }
-  for (const t of toggles) t.hidden = view !== "chords";
   const key = `${view}/${transpose}/${view === "chords" ? JSON.stringify(show) : ""}`;
   if (notation?.view !== key) {
     notation?.destroy();
@@ -94,7 +100,7 @@ out.addEventListener("click", (e) => {
   const el = (e.target as Element).closest("[data-from]");
   if (el instanceof HTMLElement) selectSrc(editor, { from: +el.dataset.from!, to: +el.dataset.to! });
 });
-// View 5: double-clicking a chord renames it.
+// Lyrics with chords: double-clicking a chord renames it.
 out.addEventListener("dblclick", async (e) => {
   const el = (e.target as Element).closest(".calla-chord");
   if (!(el instanceof HTMLElement) || notation || transpose) return; // zob. applyGui

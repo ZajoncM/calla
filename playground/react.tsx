@@ -12,14 +12,15 @@ import { ChordLyrics, Lyrics, Notation, usePlayback, useSong } from "../src/reac
 import { css as textCss } from "../src/text/index.ts";
 
 const examples = import.meta.glob("../examples/*.calla", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
-const VIEWS: [View | "text" | "chordtext", string][] = [
-  ["chords", "1. Notation"], ["text", "2. Lyrics"], ["chordtext", "3. Lyrics + chords"], ["leadsheet", "4. Lead sheet"], ["chart", "5. Chart"],
+const VIEWS: [View | "text", string][] = [
+  ["chords", "1. Notation"], ["text", "2. Lyrics"], ["leadsheet", "3. Lead sheet"], ["chart", "4. Chart"],
 ];
 
 function App() {
   const [path, setPath] = useState(Object.keys(examples).find((p) => p.includes("song-structure")) ?? Object.keys(examples)[0]);
   const [source, setSource] = useState(examples[path]);
-  const [view, setView] = useState<(typeof VIEWS)[number][0]>("chordtext");
+  const [view, setView] = useState<(typeof VIEWS)[number][0]>("text");
+  const [textChords, setTextChords] = useState(true); // view 2: chords above the lyrics
   const [transpose, setTranspose] = useState(0);
   const [show, setShow] = useState({ chords: true, lyrics: false, tab: false }); // view 1: chord names, lyrics, tablature
   const [selected, setSelected] = useState<Src | null>(null);
@@ -60,10 +61,10 @@ function App() {
           {view === "chords" && (["chords", "lyrics", "tab"] as const).map((k) => (
             <label key={k}><input type="checkbox" checked={show[k]} onChange={(e) => setShow({ ...show, [k]: e.target.checked })} /> {{ chords: "Chords", lyrics: "Lyrics", tab: "Tab" }[k]}</label>
           ))}
+          {view === "text" && <label><input type="checkbox" checked={textChords} onChange={(e) => setTextChords(e.target.checked)} /> Chords</label>}
         </div>
         <div className="out">
-          {view === "text" ? <Lyrics {...common} />
-            : view === "chordtext" ? <ChordLyrics {...common} />
+          {view === "text" ? (textChords ? <ChordLyrics {...common} /> : <Lyrics {...common} />)
             : <Notation {...common} view={view} {...(view === "chords" ? show : {})} editable onEdit={onEdit} />}
         </div>
       </div>
