@@ -1,5 +1,7 @@
 # calla
 
+[![CI](https://github.com/ZajoncM/calla/actions/workflows/ci.yml/badge.svg)](https://github.com/ZajoncM/calla/actions/workflows/ci.yml)
+
 A song library in plain TypeScript: its own `.calla` format (a superset of LilyPond syntax), six views and an editor.
 It runs in the browser, in Tauri (desktop and mobile) and in Node, with no server and no framework.
 

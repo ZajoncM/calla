@@ -26,6 +26,7 @@
     "codemirror"
   ],
   "type": "module",
+  "packageManager": "pnpm@12.28.0",
   "exports": {
     "./core": {
       "types": "./dist/core/index.d.ts",
