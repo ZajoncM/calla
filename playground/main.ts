@@ -13,16 +13,24 @@ const out = $("out"), bar = $("bar"), diags = $("diags"), example = $<HTMLSelect
 document.head.append(Object.assign(document.createElement("style"), { textContent: textCss + notationCss }));
 
 const VIEWS: [string, string][] = [
-  ["chords", "1. Notation + chords"], ["tab", "2. Tablature"], ["lyrics", "3. Notation + lyrics"],
-  ["text", "4. Lyrics"], ["chordtext", "5. Lyrics + chords"], ["leadsheet", "6. Lead sheet"], ["chart", "7. Chart"],
+  ["chords", "1. Notation"], ["tab", "2. Tablature"], ["text", "3. Lyrics"], ["chordtext", "4. Lyrics + chords"],
+  ["leadsheet", "5. Lead sheet"], ["chart", "6. Chart"],
 ];
-let view = "chordtext", transpose = 0, song: Song | undefined, playback: Playback | undefined;
+let view = "chordtext", transpose = 0, show = { chords: true, lyrics: false }, song: Song | undefined, playback: Playback | undefined;
 let notation: (NotationView & { view?: string }) | undefined;
 
 for (const [k, label] of VIEWS) bar.append(button(label, () => { view = k; render(); }, k));
 const tr = Object.assign(document.createElement("input"), { type: "number", value: "0", title: "transpose (semitones)", style: "width:4em" });
 tr.oninput = () => { transpose = Number(tr.value) || 0; render(); };
-bar.append(tr, button("▶ / ■", togglePlay));
+// view 1: chord names and lyrics shown or hidden
+const toggles = ["chords", "lyrics"].map((k) => {
+  const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: show[k as keyof typeof show] });
+  box.onchange = () => { show = { ...show, [k]: box.checked }; render(); };
+  const label = document.createElement("label");
+  label.append(box, k === "chords" ? " Chords" : " Lyrics");
+  return label;
+});
+bar.append(tr, button("▶ / ■", togglePlay), ...toggles);
 
 for (const path of Object.keys(examples)) example.append(new Option(path.split("/").pop()!, path));
 example.value = Object.keys(examples).find((p) => p.includes("song-structure")) ?? Object.keys(examples)[0];
@@ -71,10 +79,12 @@ function render() {
     highlight();
     return;
   }
-  if (notation?.view !== `${view}/${transpose}`) {
+  for (const t of toggles) t.hidden = view !== "chords";
+  const key = `${view}/${transpose}/${view === "chords" ? JSON.stringify(show) : ""}`;
+  if (notation?.view !== key) {
     notation?.destroy();
     out.innerHTML = "";
-    notation = Object.assign(new NotationView(out, { view: view as View, editable: true, transpose }), { view: `${view}/${transpose}` });
+    notation = Object.assign(new NotationView(out, { view: view as View, editable: true, transpose, ...(view === "chords" ? show : {}) }), { view: key });
     notation.on("select", (e) => selectSrc(editor, e.src, { focus: false }));
     notation.on("edit", (e) => applyGui(e.src, e.action));
   }

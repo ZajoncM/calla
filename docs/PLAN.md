@@ -6,7 +6,7 @@ A TypeScript library that reads songs written in a **superset of LilyPond syntax
 
 1. notation with chords,
 2. tablature (e.g. guitar),
-3. notation with lyrics (optionally with note names in noteheads),
+3. notation with lyrics (optionally with note names in noteheads): since 2026-12-11 part of view 1, with chord names and lyrics each shown or hidden,
 4. lyrics only, with sections,
 5. lyrics with chords,
 6. chords (lead sheet: rhythm, `%`, bar numbers).

@@ -27,7 +27,7 @@ export function loadVerovio(): Promise<Toolkit> {
 }
 
 export type NotationOptions = MeiOptions & {
-  /** note names inside noteheads (default in the "lyrics" view) */
+  /** note names inside noteheads */
   noteNames?: boolean;
   /** Verovio scale in percent (default 40) */
   scale?: number;
@@ -98,7 +98,7 @@ export class NotationView {
     if (!song) return;
     const tk = await loadVerovio();
     if (song !== this.#song || this.#destroyed) return; // a newer version or destroy() came in the meantime
-    const o = this.#opts, names = o.noteNames ?? o.view === "lyrics";
+    const o = this.#opts, names = !!o.noteNames;
     const scale = o.scale ?? (names ? 60 : 40);
     this.#width = this.#el.clientWidth;
     tk.setOptions({

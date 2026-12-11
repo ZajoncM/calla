@@ -1,11 +1,11 @@
-// Model → MEI (XML) for Verovio: views 1 (notation with chords), 2 (tablature), 3 (notation with lyrics), 6 (lead sheet),
-// 7 (chart: a band chord chart, staves only where there is a melody).
+// Model → MEI (XML) for Verovio: views "chords" (notation; chord names and lyrics can each be shown or hidden),
+// "tab" (tablature), "leadsheet" and "chart" (a band chord chart, staves only where there is a melody).
 // A pure function, no DOM and no Verovio. Every element has xml:id = src-<from>-<to>-<n>, i.e. its source position.
 import { WHOLE, chordOnsets, formatChord, lyricTimeline, midi, transposeSong } from "../core/index.ts";
 import type { AttrEvent, ChordEvent, ChordSymbol, Duration, Markup, MusicEvent, NoteEvent, Part, Pitch, Song, Src, Syllable } from "../core/index.ts";
 import { absolute, keySignature, parsePitchName } from "../core/pitch.ts";
 
-export type View = "chords" | "tab" | "lyrics" | "leadsheet" | "chart";
+export type View = "chords" | "tab" | "leadsheet" | "chart";
 export type MeiOptions = {
   view?: View;
   /** staff with notes (false with tablature: tablature only) */
@@ -36,7 +36,6 @@ export type MeiOptions = {
 export const VIEWS: Record<View, MeiOptions> = {
   chords: { chords: true },
   tab: { tab: true, chords: true },
-  lyrics: { lyrics: true },
   leadsheet: { slashes: true, chords: true, simile: true },
   chart: { chart: true, chords: true },
 };

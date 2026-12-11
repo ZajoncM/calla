@@ -23,18 +23,23 @@ function render(mei: string): string {
 
 test("all examples render in all views without warnings, ids point into the source", () => {
   for (const name of ["itsy-bitsy-spider.calla", "guitar-scale.calla", "song-structure.calla"])
-    for (const view of ["chords", "tab", "lyrics", "leadsheet", "chart"] as View[]) {
-      const text = read(name);
-      const svg = render(toMei(parse(text).song, { view }));
+    for (const opts of [{ view: "chords" }, { view: "chords", lyrics: true }, { view: "tab" }, { view: "leadsheet" }, { view: "chart" }] as const) {
+      const text = read(name), view = JSON.stringify(opts);
+      const svg = render(toMei(parse(text).song, opts));
       const ids = [...svg.matchAll(/id="(src-[^"]+)"/g)].map((m) => parseId(m[1])!);
       assert.ok(ids.length > 0, `${name} ${view}: no ids`);
       for (const s of ids) assert.ok(s.from < s.to && s.to <= text.length, `${name} ${view}: bad position`);
     }
 });
 
-test("notation with lyrics: syllables, hyphens, key", () => {
+test("notation: chord names and lyrics shown or hidden; syllables, hyphens, key", () => {
   const text = read("itsy-bitsy-spider.calla");
-  const mei = toMei(parse(text).song, { view: "lyrics" });
+  const count = (o: object, re: RegExp) => toMei(parse(text).song, { view: "chords", ...o }).match(re)?.length ?? 0;
+  assert.deepEqual([count({ chords: false }, /<harm /g), count({ chords: false }, /<syl /g)], [0, 0]);
+  assert.deepEqual([count({}, /<harm /g), count({}, /<syl /g)], [16, 0]);
+  assert.deepEqual([count({ chords: false, lyrics: true }, /<harm /g), count({ chords: false, lyrics: true }, /<syl /g)], [0, 47]);
+  const mei = toMei(parse(text).song, { view: "chords", lyrics: true });
+  assert.equal(mei.match(/<harm /g)?.length, 16);
   assert.equal(mei.match(/<syl /g)?.length, 47);
   assert.match(mei, /wordpos="i" con="d">it<\/syl>/);
   assert.match(mei, /wordpos="t">sy<\/syl>/);

@@ -24,7 +24,8 @@ try {
 for (const [path, text] of Object.entries(examples)) {
   const name = path.split("/").pop()!.replace(".calla", "");
   const { song } = parse(text);
-  for (const view of ["text", "chordtext", "chords", "tab", "lyrics", "leadsheet", "chart"]) {
+  // "names": notation with chord names, lyrics and note names in noteheads
+  for (const view of ["text", "chordtext", "chords", "names", "tab", "leadsheet", "chart"]) {
     const box = document.createElement("div");
     box.innerHTML = `<b>${name} / ${view}</b>`;
     const el = document.createElement("div");
@@ -38,13 +39,14 @@ for (const [path, text] of Object.entries(examples)) {
         ok = el.querySelector(".calla-song") !== null; // the scale has no lyrics: 0 lines is valid too
         detail = `${el.querySelectorAll(".calla-line").length} lines`;
       } else {
-        const nv = new NotationView(el, { view: view as View, editable: true, scale: 25 });
+        const opts = view === "names" ? { view: "chords" as View, lyrics: true, noteNames: true } : { view: view as View };
+        const nv = new NotationView(el, { ...opts, editable: true, scale: 25 });
         await nv.setSong(song);
         const ids = el.querySelectorAll('[id^="src-"]').length;
         const names = [...el.querySelectorAll<SVGGraphicsElement>(".calla-name")];
         const namesOk = names.every((n) => n.getBBox().width > 0);
         ok = el.querySelector("svg") !== null && ids > 0 && namesOk;
-        detail = `${ids} id${view === "lyrics" ? `, note names: ${names.length}${namesOk ? "" : " (BAD)"}` : ""}`;
+        detail = `${ids} id${view === "names" ? `, note names: ${names.length}${namesOk ? "" : " (BAD)"}` : ""}`;
       }
     } catch (e) {
       detail = String(e);
