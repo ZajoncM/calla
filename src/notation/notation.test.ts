@@ -44,6 +44,15 @@ test("notation with lyrics: syllables, hyphens, key", () => {
   assert.match(toMei(parse(read("song-structure.calla")).song), /keysig="2f"/);
 });
 
+test("tablature looks like a guitar tab: TAB clef, time signatures only on the notes staff", () => {
+  const meters = (svg: string) => svg.match(/class="meterSig"/g)?.length ?? 0;
+  const tab = render(toMei(song(String.raw`\part "A" { \melody { \time 4/4 c4 d e f | \time 3/4 g4 a b } }`), { view: "tab" }));
+  assert.equal(tab.match(/class="clef"/g)?.length, 2, "a clef on both staves (treble, TAB)");
+  assert.equal(meters(tab), 2, "4/4 and 3/4 on the notes staff only");
+  const mei = toMei(song(String.raw`\part "A" { \melody { c4 d e f } }`), { view: "tab" });
+  assert.match(mei, /notationtype="tab.guitar"><clef shape="TAB" line="5"\/><meterSig visible="false"\/>/);
+});
+
 test("tablature: frets from the tuning and string numbers", () => {
   const mei = toMei(parse(read("guitar-scale.calla")).song, { view: "tab" });
   const frets = [...mei.matchAll(/tab\.course="(\d)" tab\.fret="(\d+)"/g)].map((m) => `${m[1]}:${m[2]}`);

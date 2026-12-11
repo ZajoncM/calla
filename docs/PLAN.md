@@ -84,7 +84,7 @@ view.destroy();
 | 5 | **Text editor** (`codemirror`) | highlighting, lint from diagnostics, click on a note selects the code and vice versa | in the playground, code and preview update live |
 | 6 | **GUI editing** | changing pitch, rhythm, chords and lyrics with mouse, keyboard and touch, as text changes | editing under `\relative` does not move the following notes (test) |
 | 7a | **React adapter** (`calla/react`, `calla/react/editor`), decision 2026-12-11: React 18 and 19 | hooks `useSong`, `usePlayback`; components `<ChordLyrics>`, `<Lyrics>`, `<Notation>`, `<CallaEditor>`; `editText()` in core; no all-in-one workspace component (that is the app's job) | text components render with `renderToString` (test); notation, editing and editor work in a React playground page |
-| 7b | **Later** | apps (web, Tauri); `.ly` → PDF export postponed (decision 2026-12-11) | |
+| 7b | **Later** | apps (web, Tauri; in the separate calla-apps repo); `.ly` → PDF export postponed (decision 2026-12-11); tablature: two voices at once (melody + bass, as in MuseScore), smarter automatic string choice (prefer open strings) | |
 
 Tests: `node --test` on the `.calla` files in `examples/`, no test framework.
 

@@ -207,6 +207,10 @@ function harmText(c: ChordSymbol, o: MeiOptions): string {
 
 // ---------- tablature ----------
 
+/** Like guitar tabs elsewhere (MuseScore, Guitar Pro): a TAB clef, and time signatures only on the notes staff. */
+const TAB_METER = '<meterSig visible="false"/>';
+const TAB_LOOK = `<clef shape="TAB" line="5"/>${TAB_METER}`;
+
 const TUNINGS: Record<string, string> = { standard: "e, a, d g b e'", "drop d": "d, a, d g b e'", dadgad: "d, a, d g a d'" };
 
 /** Strings from highest (1) to lowest, as MIDI numbers; tuning: a name or LilyPond notes from the lowest. */
@@ -327,7 +331,7 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
       if (ti?.kind === "time") { const mt = `meter.count="${ti.num}" meter.unit="${ti.den}"`; if (mt !== meter) def.push(mt); meter = mt; }
       if (cl?.kind === "clef") clef = CLEFS[cl.clef] ?? clef;
       if (!firstDef) firstDef = `${meter || 'meter.count="4" meter.unit="4"'} keysig="${key.sig}"`;
-      else if (def.length) mm.scoreDef = `<scoreDef ${def.join(" ")}/>`;
+      else if (def.length) mm.scoreDef = `<scoreDef ${def.join(" ")}>${TAB ? `<staffGrp><staffDef n="${TAB}">${TAB_METER}</staffDef></staffGrp>` : ""}</scoreDef>`;
 
       if (bi === 0 && o.sections && part.name) mm.ctl.push(`<reh staff="${ctl}" tstamp="1"><rend rend="box">${esc(part.name)}</rend></reh>`);
       for (const a of attrsHere) {
@@ -453,7 +457,7 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
 
   const firstClef = clef || CLEFS[o.tab || song.header.tuning ? "treble_8" : "treble"];
   const staffDefs = (S ? `<staffDef n="${S}" lines="5" ${firstClef}/>` : "") +
-    (TAB ? `<staffDef n="${TAB}" lines="${open.length}" notationtype="tab.guitar"><tuning>${open.map((mid, i) =>
+    (TAB ? `<staffDef n="${TAB}" lines="${open.length}" notationtype="tab.guitar">${TAB_LOOK}<tuning>${open.map((mid, i) =>
       `<course n="${i + 1}" pname="${PNAME[pcOf(mid).step]}"${pcOf(mid).alter ? ` accid="${ACCID[pcOf(mid).alter]}"` : ""} oct="${Math.floor(mid / 12) - 1}"/>`).join("")}</tuning></staffDef>` : "");
   const h = song.header;
   const head = `<meiHead><fileDesc><titleStmt><title>${esc(h.title ?? "")}</title>${h.subtitle ? `<title type="subordinate">${esc(h.subtitle)}</title>` : ""}<respStmt>${

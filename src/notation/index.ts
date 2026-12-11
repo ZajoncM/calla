@@ -103,7 +103,9 @@ export class NotationView {
     this.#width = this.#el.clientWidth;
     tk.setOptions({
       scale, pageWidth: Math.max(600, ((this.#width - 24) * 100) / scale), pageHeight: 60000, adjustPageHeight: true,
-      breaks: "auto", footer: "none", svgAdditionalAttribute: ["note@label"], ...o.verovio,
+      breaks: "auto", footer: "none", svgAdditionalAttribute: ["note@label"],
+      spacingStaff: 8, // notes staff and tablature close together, like in guitar tabs (Verovio's default is 12)
+      ...o.verovio,
     });
     tk.loadData(toMei(song, o));
     let svg = "";
