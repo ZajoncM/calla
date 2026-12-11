@@ -1,11 +1,11 @@
 // Model → MEI (XML) for Verovio: views "chords" (notation; chord names, lyrics and tablature can each be shown or hidden),
-// "leadsheet" and "chart" (a band chord chart, staves only where there is a melody).
+// and "chart" (a band chord chart, staves only where there is a melody).
 // A pure function, no DOM and no Verovio. Every element has xml:id = src-<from>-<to>-<n>, i.e. its source position.
 import { WHOLE, chordOnsets, formatChord, lyricTimeline, midi, transposeSong } from "../core/index.ts";
 import type { AttrEvent, ChordEvent, ChordSymbol, Duration, Markup, MusicEvent, NoteEvent, Part, Pitch, Song, Src, Syllable } from "../core/index.ts";
 import { absolute, keySignature, parsePitchName } from "../core/pitch.ts";
 
-export type View = "chords" | "leadsheet" | "chart";
+export type View = "chords" | "chart";
 export type MeiOptions = {
   view?: View;
   /** staff with notes (false with tablature: tablature only) */
@@ -35,7 +35,6 @@ export type MeiOptions = {
 /** View presets; any option can be overridden. */
 export const VIEWS: Record<View, MeiOptions> = {
   chords: { chords: true },
-  leadsheet: { slashes: true, chords: true, simile: true },
   chart: { chart: true, chords: true },
 };
 
@@ -368,7 +367,7 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
       const ending = m.endings.find((e) => bar.start >= e.from && bar.start < e.to);
       if (ending) mm.ending = ending.n;
 
-      // % in the lead sheet: same rhythm and same sounding chords as the previous bar
+      // % (simile): same rhythm and same sounding chords as the previous bar
       const its = perBar[bi];
       const flat = its.flatMap((i) => (i.kind === "tuplet" ? i.items : [i]));
       const sig = flat.map((l) => `${l.kind}${l.start - bar.start}:${l.ticks}${l.tieIn ? "~" : ""}:${sounding(l.start)?.chord ? harmText(sounding(l.start)!.chord, o) : ""}`).join(" ");

@@ -2,12 +2,12 @@
 
 [![CI](https://github.com/ZajoncM/calla/actions/workflows/ci.yml/badge.svg)](https://github.com/ZajoncM/calla/actions/workflows/ci.yml)
 
-A song library in plain TypeScript: its own `.calla` format (a superset of LilyPond syntax), four views and an editor.
+A song library in plain TypeScript: its own `.calla` format (a superset of LilyPond syntax), three views and an editor.
 It runs in the browser, in Tauri (desktop and mobile) and in Node, with no server and no framework.
 
 | View | Module |
 |---|---|
-| notation (chord names, lyrics and guitar tablature each shown or hidden; optional note names in noteheads), lead sheet, chord chart (staves only where there is a melody) | `calla/notation` (Verovio, loaded lazily) |
+| notation (chord names, lyrics and guitar tablature each shown or hidden; optional note names in noteheads), chord chart (staves only where there is a melody) | `calla/notation` (Verovio, loaded lazily) |
 | lyrics with sections, with or without chords (`renderChordLyrics` / `renderLyrics`) | `calla/text` (HTML, no dependencies) |
 | code editor: highlighting, errors, two-way selection | `calla/codemirror` |
 | parser, model, GUI edits as text changes | `calla/core` |
@@ -30,7 +30,7 @@ Notation (needs `verovio`, about 2.5 MB gzipped, loaded on the first render):
 ```ts
 import { NotationView, css, play } from "calla/notation";
 
-const view = new NotationView(el, { view: "leadsheet", editable: true }); // "chords" | "leadsheet" | "chart"; with "chords": { chords, lyrics, tab } show or hide
+const view = new NotationView(el, { view: "chart", editable: true }); // "chords" | "chart"; with "chords": { chords, lyrics, tab } show or hide
 await view.setSong(song);
 view.on("select", ({ src }) => console.log(src)); // { from, to } in the source text
 view.select({ from: 120, to: 125 }); // highlight the notes from this source range
@@ -82,7 +82,7 @@ function SongPage({ initial }: { initial: string }) {
       <ChordLyrics song={song} transpose={2} selected={playback.current ?? selected} onSelect={setSelected} />
       <Notation
         song={song}
-        view="leadsheet"
+        view="chart"
         editable
         selected={playback.current ?? selected}
         onSelect={setSelected}

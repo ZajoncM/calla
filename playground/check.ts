@@ -25,7 +25,7 @@ for (const [path, text] of Object.entries(examples)) {
   const name = path.split("/").pop()!.replace(".calla", "");
   const { song } = parse(text);
   // "names": notation with chord names, lyrics and note names in noteheads; "tab": notation with tablature
-  for (const view of ["text", "chordtext", "chords", "names", "tab", "leadsheet", "chart"]) {
+  for (const view of ["text", "chordtext", "chords", "names", "tab", "chart"]) {
     const box = document.createElement("div");
     box.innerHTML = `<b>${name} / ${view}</b>`;
     const el = document.createElement("div");

@@ -23,7 +23,7 @@ function render(mei: string): string {
 
 test("all examples render in all views without warnings, ids point into the source", () => {
   for (const name of ["itsy-bitsy-spider.calla", "guitar-scale.calla", "song-structure.calla"])
-    for (const opts of [{ view: "chords" }, { view: "chords", lyrics: true }, { view: "chords", tab: true }, { view: "leadsheet" }, { view: "chart" }] as const) {
+    for (const opts of [{ view: "chords" }, { view: "chords", lyrics: true }, { view: "chords", tab: true }, { slashes: true, simile: true }, { view: "chart" }] as const) {
       const text = read(name), view = JSON.stringify(opts);
       const svg = render(toMei(parse(text).song, opts));
       const ids = [...svg.matchAll(/id="(src-[^"]+)"/g)].map((m) => parseId(m[1])!);
@@ -66,7 +66,7 @@ global = { \time 4/4 }
   assert.equal(slashes(measures[2]), 3);
   assert.equal(slashes(measures[4]), 0);
   assert.match(measures[4], /<dir staff="1" tstamp="1" place="above">rhythm sim.<\/dir>/, "a direction on a spacer is kept");
-  assert.match(toMei(parse(text).song, { view: "leadsheet" }), />rhythm sim.<\/dir>/, "also in the lead sheet");
+  assert.match(toMei(parse(text).song, { slashes: true }), />rhythm sim.<\/dir>/, "also with slashes");
   // CHORUS from \chordlyrics: no rhythm, chord names only
   assert.equal(slashes(measures[8]) + slashes(measures[9]), 0);
   assert.equal(measures[8].match(/<harm /g)?.length, 1);
@@ -94,13 +94,13 @@ test("tablature: frets from the tuning and string numbers", () => {
   assert.deepEqual([...auto.matchAll(/tab\.course="(\d)" tab\.fret="(\d+)"/g)].map((m) => `${m[1]}:${m[2]}`), ["6:0", "6:2", "5:0", "4:0"]);
 });
 
-test("lead sheet: slashes, % for a repeated bar, boxed parts, meter from the melody", () => {
-  const lead = toMei(parse(read("song-structure.calla")).song, { view: "leadsheet" });
+test("slashes: chord rhythm instead of the melody, % for a repeated bar, boxed parts, meter from the melody", () => {
+  const lead = toMei(parse(read("song-structure.calla")).song, { slashes: true, simile: true });
   assert.match(lead, /head\.shape="slash"/);
   assert.match(lead, /<mRpt/);
   assert.match(lead, /<rend rend="box">VERSE 1<\/rend>/);
   assert.match(lead, /Gm<rend rend="sup">7<\/rend>/);
-  const spider = toMei(parse(read("itsy-bitsy-spider.calla")).song, { view: "leadsheet" });
+  const spider = toMei(parse(read("itsy-bitsy-spider.calla")).song, { slashes: true, simile: true });
   assert.match(spider, /meter\.count="6"/);
   assert.equal(spider.match(/<mRpt/g)?.length, 7); // a bar with the same chord and rhythm as the previous one
 });
@@ -144,8 +144,9 @@ test("chord charts: plain bars as one stemless slash per beat, written rhythm ke
 global = { \time 4/4 }
 \part "A" { \chords { c1 | c1 | g2 f2 | c4. g8~ g2 | \break a1:m | f1 } }`;
   const song = parse(text).song;
-  for (const view of ["leadsheet", "chart"] as View[]) {
-    const ms = toMei(song, { view }).split("<measure ").slice(1);
+  for (const opts of [{ slashes: true, simile: true }, { view: "chart" as const }]) {
+    const view = JSON.stringify(opts);
+    const ms = toMei(song, opts).split("<measure ").slice(1);
     const beats = (m: string) => m.match(/head.shape="slash" stem.visible="false"/g)?.length ?? 0;
     assert.equal(beats(ms[0]), 4, view);
     assert.equal(beats(ms[2]), 4, view);
@@ -154,7 +155,7 @@ global = { \time 4/4 }
   }
   const chart = toMei(song, { view: "chart" });
   assert.doesNotMatch(chart, /mRpt/);
-  assert.match(toMei(song, { view: "leadsheet" }), /mRpt/);
+  assert.match(toMei(song, { slashes: true, simile: true }), /mRpt/);
   // \break replaces the 4-bar default: lines 1–4 | 5–6
   assert.equal(chart.match(/<sb\/>/g)?.length, 1);
   assert.match(chart, /<sb\/><measure [^>]*n="5"/);

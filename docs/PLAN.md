@@ -9,7 +9,7 @@ A TypeScript library that reads songs written in a **superset of LilyPond syntax
 3. notation with lyrics (optionally with note names in noteheads): since 2026-12-11 part of view 1, with chord names and lyrics each shown or hidden,
 4. lyrics only, with sections,
 5. lyrics with chords,
-6. chords (lead sheet: rhythm, `%`, bar numbers).
+6. chords (lead sheet: rhythm, `%`, bar numbers): since 2026-12-11 replaced by the chart view (the `slashes`/`simile` options remain).
 
 The library should be interactive and customisable. A GUI editor that changes the source text comes later.
 

@@ -13,7 +13,7 @@ import { css as textCss } from "../src/text/index.ts";
 
 const examples = import.meta.glob("../examples/*.calla", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const VIEWS: [View | "text", string][] = [
-  ["chords", "1. Notation"], ["text", "2. Lyrics"], ["leadsheet", "3. Lead sheet"], ["chart", "4. Chart"],
+  ["chords", "1. Notation"], ["text", "2. Lyrics"], ["chart", "3. Chart"],
 ];
 
 function App() {

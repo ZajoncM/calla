@@ -52,7 +52,7 @@ export type NotationProps = ViewProps & NotationOptions & {
   onEdit?: (e: EditEvent) => void;
 };
 
-/** Notation views (`view`: "chords" | "leadsheet" | "chart"; with "chords", `chords`, `lyrics` and `tab` show or hide
+/** Notation views (`view`: "chords" | "chart"; with "chords", `chords`, `lyrics` and `tab` show or hide
  * chord names, lyrics and tablature). Needs verovio; renders nothing on the server. */
 export function Notation({ song, selected = null, onSelect, onEdit, className, ...options }: NotationProps) {
   const ref = useRef<HTMLDivElement>(null);

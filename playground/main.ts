@@ -13,7 +13,7 @@ const out = $("out"), bar = $("bar"), diags = $("diags"), example = $<HTMLSelect
 document.head.append(Object.assign(document.createElement("style"), { textContent: textCss + notationCss }));
 
 const VIEWS: [string, string][] = [
-  ["chords", "1. Notation"], ["text", "2. Lyrics"], ["leadsheet", "3. Lead sheet"], ["chart", "4. Chart"],
+  ["chords", "1. Notation"], ["text", "2. Lyrics"], ["chart", "3. Chart"],
 ];
 let view = "text", textChords = true, transpose = 0, show = { chords: true, lyrics: false, tab: false }, song: Song | undefined, playback: Playback | undefined;
 let notation: (NotationView & { view?: string }) | undefined;

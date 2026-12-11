@@ -25,6 +25,6 @@ test("<Lyrics> has no chords; <Notation> renders an empty container on the serve
   const html = renderToString(createElement(App));
   assert.doesNotMatch(html, /calla-chord|calla-title/);
   assert.match(html, /world/);
-  const notation = renderToString(createElement(() => createElement(Notation, { song: useSong(source).song, view: "leadsheet", className: "n" })));
+  const notation = renderToString(createElement(() => createElement(Notation, { song: useSong(source).song, view: "chart", className: "n" })));
   assert.equal(notation, '<div class="n"></div>');
 });

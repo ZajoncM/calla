@@ -96,7 +96,7 @@ Only these blocks are allowed inside, in any order, each optional:
 
 | Block | Contents | Syntax |
 |---|---|---|
-| `\chords { … }` | chords with rhythm (for the lead sheet and alignment with the melody) | LilyPond `\chordmode` |
+| `\chords { … }` | chords with rhythm (for the chart and alignment with the melody) | LilyPond `\chordmode` |
 | `\melody { … }` | melody (for notation, tablature, MIDI) | LilyPond music, including `\relative` |
 | `\lyrics { … }` | lyrics under the melody; **each further `\lyrics` is another verse** under the same melody | LilyPond `\lyricmode` |
 | `\chordlyrics { … }` | lyrics with chords inline in brackets, when there is no melody | see below |
@@ -124,7 +124,7 @@ Blocks are replaced whole, not merged. Giving `\lyrics` replaces all verses of t
 ### `\form { … }`: performance order
 
 A list of part names, with repeats. Names without spaces can be written without quotes.
-Text views and the lead sheet follow `\form`. A part used a second time is shown as a short label by default (e.g. "CHORUS"); renderers have an "expand all" option.
+Text views and the chart follow `\form`. A part used a second time is shown as a short label by default (e.g. "CHORUS"); renderers have an "expand all" option.
 
 ### The line rule
 
@@ -140,7 +140,7 @@ This applies to the "lyrics with chords" view, i.e. which syllable a chord sits 
 3. **The part has `\chords` + `\lyrics` but no melody:** an error. Alignment is impossible; use `\chordlyrics`.
 4. If both `\chordlyrics` and `\chords` are present and their chord sequences differ in root or bass, the parser reports a warning. The quality is not compared, because the same chord is often written differently (`Bb2` / `bes:sus2`).
 
-The lead sheet takes the chord rhythm from `\chords`. Without `\chords` it shows the `\chordlyrics` chords without rhythm (one per bar, in order).
+The chart takes the chord rhythm from `\chords`. Without `\chords` it shows the `\chordlyrics` chords without rhythm (one per bar, in order).
 
 ## Supported LilyPond syntax (v0.1)
 
