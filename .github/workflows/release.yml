@@ -1,14 +1,14 @@
 name: Release
 
-# Publishes to npm when a version tag (e.g. v0.1.1) is pushed.
+# Publishes to npm and creates a GitHub Release when a version tag (e.g. v0.1.1) is pushed.
 # Uses npm Trusted Publishing (OIDC): no npm token is stored; provenance is attached automatically.
 on:
   push:
     tags: ["v*"]
 
 permissions:
-  contents: read
-  id-token: write
+  contents: write # create the GitHub Release
+  id-token: write # npm Trusted Publishing and provenance
 
 jobs:
   publish:
@@ -26,3 +26,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # prepublishOnly runs typecheck and tests, prepack builds dist/
       - run: npm publish --provenance
+      - name: Create GitHub Release
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}

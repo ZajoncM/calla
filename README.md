@@ -72,7 +72,7 @@ npm version patch   # or minor / major: bumps package.json, commits and tags
 git push --follow-tags
 ```
 
-Pushing the `v*` tag runs `.github/workflows/release.yml`, which publishes to npm with provenance (npm Trusted Publishing, no token).
+Pushing the `v*` tag runs `.github/workflows/release.yml`, which publishes to npm with provenance (npm Trusted Publishing, no token) and creates a GitHub Release with generated notes.
 
 ## Licence
 
