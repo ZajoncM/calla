@@ -1,6 +1,6 @@
 {
   "name": "calla",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Song library: the .calla format (a LilyPond superset), text and notation views, an editor.",
   "license": "MIT",
   "author": "Miłosz Zajonc",
