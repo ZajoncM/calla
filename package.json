@@ -23,7 +23,8 @@
     "notation",
     "chordpro",
     "verovio",
-    "codemirror"
+    "codemirror",
+    "react"
   ],
   "type": "module",
   "packageManager": "pnpm@12.28.0",
@@ -43,6 +44,14 @@
     "./codemirror": {
       "types": "./dist/codemirror/index.d.ts",
       "default": "./dist/codemirror/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./react/editor": {
+      "types": "./dist/react/editor.d.ts",
+      "default": "./dist/react/editor.js"
     }
   },
   "files": [
@@ -59,11 +68,12 @@
     "prepack": "pnpm build"
   },
   "peerDependencies": {
-    "verovio": "^6.4.1",
     "@codemirror/language": "^6.13.1",
     "@codemirror/lint": "^6.9.8",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.44.2"
+    "@codemirror/view": "^6.44.2",
+    "verovio": "^6.4.1",
+    "react": "^18 || ^19"
   },
   "peerDependenciesMeta": {
     "verovio": {
@@ -80,6 +90,9 @@
     },
     "@codemirror/view": {
       "optional": true
+    },
+    "react": {
+      "optional": true
     }
   },
   "devDependencies": {
@@ -88,7 +101,11 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "codemirror": "^6.0.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
     "verovio": "^6.4.1",
     "vite": "^8.4.2"

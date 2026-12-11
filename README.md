@@ -11,6 +11,7 @@ It runs in the browser, in Tauri (desktop and mobile) and in Node, with no serve
 | 4. lyrics only, with sections, 5. lyrics with chords | `calla/text` (HTML, no dependencies) |
 | code editor: highlighting, errors, two-way selection | `calla/codemirror` |
 | parser, model, GUI edits as text changes | `calla/core` |
+| React hooks and components for all of the above | `calla/react`, `calla/react/editor` |
 
 Format: [`docs/format.md`](docs/format.md). Examples: [`examples/`](examples). Plan and decisions: [`docs/PLAN.md`](docs/PLAN.md).
 
@@ -54,6 +55,51 @@ view.on("edit", (e) => {
 ```
 
 A full example wiring everything together: [`playground/main.ts`](playground/main.ts).
+
+## React
+
+`calla/react` (React 18 or 19) wraps the views; `calla/react/editor` adds a controlled CodeMirror editor.
+The source text is the only state: views and the editor are derived from it, and edits come back as new text.
+
+```tsx
+import { useState } from "react";
+import { editText } from "calla/core";
+import type { Src } from "calla/core";
+import { ChordLyrics, Notation, usePlayback, useSong } from "calla/react";
+import { CallaEditor } from "calla/react/editor";
+import { basicSetup } from "codemirror";
+
+function SongPage({ initial }: { initial: string }) {
+  const [source, setSource] = useState(initial);
+  const [selected, setSelected] = useState<Src | null>(null);
+  const { song, diagnostics } = useSong(source);
+  const playback = usePlayback(song);
+
+  return (
+    <>
+      <CallaEditor value={source} onChange={setSource} selected={selected} onSelect={setSelected} extensions={[basicSetup]} />
+      <button onClick={playback.toggle}>{playback.playing ? "Stop" : "Play"}</button>
+      <ChordLyrics song={song} transpose={2} selected={playback.current ?? selected} onSelect={setSelected} />
+      <Notation
+        song={song}
+        view="leadsheet"
+        editable
+        selected={playback.current ?? selected}
+        onSelect={setSelected}
+        onEdit={(e) => {
+          const r = editText(source, e.src, e.action); // e.g. "up", "dur:8", "text:Am7"
+          if (r) { setSource(r.text); setSelected(r.select); }
+        }}
+      />
+    </>
+  );
+}
+```
+
+- Styles: add `css` from `calla/text` and `calla/notation` to the page (CSS variables such as `--calla-chord-color` change the look).
+- `<ChordLyrics>` and `<Lyrics>` render on the server (SSR); `<Notation>` and `<CallaEditor>` render in the browser. Both modules are marked `"use client"`.
+- `<CallaEditor>` needs `@codemirror/state` and `@codemirror/view`; `<Notation>` needs `verovio`. Apps that only show lyrics install neither.
+- Full example: [`playground/react.tsx`](playground/react.tsx) (`pnpm dev`, then `/react.html`).
 
 ## Development
 

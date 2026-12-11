@@ -21,7 +21,7 @@ The library should be interactive and customisable. A GUI editor that changes th
   - `\form { INTRO "VERSE 1" CHORUS … }`: performance order.
 - **Language:** plain TypeScript, no framework; all code runs client-side and offline.
 - **Platforms:** web and Tauri (desktop and mobile, WebView).
-- **The app framework is not chosen.** It may be Next.js, React, another framework or plain TS. Adapters (e.g. `calla/react`) come only after that choice.
+- **App framework: React** (decision 2026-12-11). The core stays framework-free; React support is a thin optional layer (`calla/react`).
 - **We do not write our own engraving engine.** Views 4 and 5 we render ourselves. Views 1, 2, 3 and 6 are drawn by Verovio (chosen after the spike, `docs/spike-results.md`).
 - **Playback:** our own simple Web Audio synth, played straight from the model (melody + chords). No soundfont and no dependencies; real instrument sounds only when needed.
 - **No local LilyPond install.** If it is needed for PDF printing, it goes into Docker or a Tauri sidecar (desktop only).
@@ -83,7 +83,8 @@ view.destroy();
 | 4 | **Notation adapter** (`notation`) | views 1, 2, 3 and 6 through the chosen engine, playback | a click on a note returns the model node |
 | 5 | **Text editor** (`codemirror`) | highlighting, lint from diagnostics, click on a note selects the code and vice versa | in the playground, code and preview update live |
 | 6 | **GUI editing** | changing pitch, rhythm, chords and lyrics with mouse, keyboard and touch, as text changes | editing under `\relative` does not move the following notes (test) |
-| 7 | **Later** | framework adapter, apps (web, Tauri); `.ly` → PDF export postponed (decision 2026-12-11) | after the framework choice |
+| 7a | **React adapter** (`calla/react`, `calla/react/editor`), decision 2026-12-11: React 18 and 19 | hooks `useSong`, `usePlayback`; components `<ChordLyrics>`, `<Lyrics>`, `<Notation>`, `<CallaEditor>`; `editText()` in core; no all-in-one workspace component (that is the app's job) | text components render with `renderToString` (test); notation, editing and editor work in a React playground page |
+| 7b | **Later** | apps (web, Tauri); `.ly` → PDF export postponed (decision 2026-12-11) | |
 
 Tests: `node --test` on the `.calla` files in `examples/`, no test framework.
 

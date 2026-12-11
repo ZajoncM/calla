@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyChanges, edit, keyAction, parse } from "./index.ts";
+import { applyChanges, edit, editText, keyAction, parse } from "./index.ts";
 import type { EditAction, NoteEvent } from "./index.ts";
 
 /** Edit the element starting at the "@" marker (the marker is removed before parsing). */
@@ -74,4 +74,13 @@ test("keys → actions", () => {
   assert.equal(keyAction({ key: "4" }), "dur:8");
   assert.equal(keyAction({ key: "." }), "dot");
   assert.equal(keyAction({ key: "z", metaKey: true }), null);
+});
+
+test("editText: parse, edit and apply in one step, with the new selection", () => {
+  const text = String.raw`\part "A" { \melody { c'4 d'4 } }`;
+  const from = text.indexOf("c'4");
+  const r = editText(text, { from, to: from + 3 }, "sharp")!;
+  assert.equal(r.text, String.raw`\part "A" { \melody { cis'4 d'4 } }`);
+  assert.equal(r.text.slice(r.select.from, r.select.to), "cis'4");
+  assert.equal(editText(text, { from: 0, to: 1 }, "sharp"), null);
 });

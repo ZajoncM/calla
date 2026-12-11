@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>calla: React playground</title>
+  <style>
+    body { margin: 0; font: 15px system-ui, sans-serif; }
+    #root { display: grid; grid-template-columns: minmax(300px, 40%) minmax(0, 1fr); height: 100vh; }
+    @media (max-width: 800px) { #root { grid-template-columns: 1fr; grid-template-rows: 40vh 1fr; } }
+    .left { display: flex; flex-direction: column; border-right: 1px solid #ddd; min-height: 0; }
+    .src { flex: 1; min-height: 0; overflow: hidden; }
+    .src .cm-editor { height: 100%; font-size: 13px; }
+    .diags { max-height: 25%; overflow: auto; margin: 0; padding: 6px 10px; border-top: 1px solid #ddd; font-size: 12px; list-style: none; }
+    .diags li { cursor: pointer; } .error { color: #b3261e; } .warning { color: #8a6100; }
+    .right { display: flex; flex-direction: column; min-height: 0; }
+    .bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-bottom: 1px solid #ddd; align-items: center; }
+    .bar button[aria-pressed="true"] { background: #222; color: #fff; }
+    .out { flex: 1; overflow: auto; padding: 12px 16px; position: relative; outline: none; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="./react.tsx"></script>
+</body>
+</html>
