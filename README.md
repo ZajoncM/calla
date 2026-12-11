@@ -65,6 +65,15 @@ pnpm typecheck
 pnpm build      # dist/ (JS + .d.ts)
 ```
 
+## Releasing
+
+```sh
+npm version patch   # or minor / major: bumps package.json, commits and tags
+git push --follow-tags
+```
+
+Pushing the `v*` tag runs `.github/workflows/release.yml`, which publishes to npm with provenance (npm Trusted Publishing, no token).
+
 ## Licence
 
 MIT © Miłosz Zajonc. Dependencies: Verovio LGPL-3.0 (an optional peer dependency, loaded lazily as a separate file), CodeMirror MIT.

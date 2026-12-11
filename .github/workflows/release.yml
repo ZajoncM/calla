@@ -1,0 +1,28 @@
+name: Release
+
+# Publishes to npm when a version tag (e.g. v0.1.1) is pushed.
+# Uses npm Trusted Publishing (OIDC): no npm token is stored; provenance is attached automatically.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - name: Check that the tag matches package.json
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - run: pnpm install --frozen-lockfile
+      # prepublishOnly runs typecheck and tests, prepack builds dist/
+      - run: npm publish --provenance
