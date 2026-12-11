@@ -138,22 +138,27 @@ test("playback: melody and chord tones in \\form order", () => {
   assert.deepEqual(t.filter((x) => x.chord).map((x) => x.midis), [[48, 52, 55], [48, 52, 55]]);
 });
 
-test("chord charts: plain bars as one stemless slash per beat, written rhythm kept; \\break; no % in the chart", () => {
+test("chord charts: plain bars as one stemless slash per beat (in the chart: just chord names), written rhythm kept; \\break; no % in the chart", () => {
   const text = String.raw`\version "2.24.0"
 \header { title = "T" poet = "Ann" composer = "Ann" arranger = "Bob" }
 global = { \time 4/4 }
 \part "A" { \chords { c1 | c1 | g2 f2 | c4. g8~ g2 | \break a1:m | f1 } }`;
   const song = parse(text).song;
+  const beats = (m: string) => m.match(/head.shape="slash" stem.visible="false"/g)?.length ?? 0;
   for (const opts of [{ slashes: true, simile: true }, { view: "chart" as const }]) {
     const view = JSON.stringify(opts);
     const ms = toMei(song, opts).split("<measure ").slice(1);
-    const beats = (m: string) => m.match(/head.shape="slash" stem.visible="false"/g)?.length ?? 0;
-    assert.equal(beats(ms[0]), 4, view);
-    assert.equal(beats(ms[2]), 4, view);
+    assert.equal(beats(ms[0]), opts.view ? 0 : 4, view);
+    assert.equal(beats(ms[2]), opts.view ? 0 : 4, view);
     assert.equal(beats(ms[3]), 0, `${view}: written rhythm stays`);
     assert.match(ms[3], /dots="1"/);
   }
   const chart = toMei(song, { view: "chart" });
+  const ms = chart.split("<measure ").slice(1);
+  // chart: plain bars are chord names between the bar lines, no slashes; no time signature indents the first line
+  assert.match(ms[2], /<harm [^>]*place="below" vo="\d+"[^>]*>(<rend[^>]*>)?G</);
+  assert.doesNotMatch(ms[3], /place="below"/);
+  assert.match(chart, /<staffDef [^>]*meter.visible="false"/);
   assert.doesNotMatch(chart, /mRpt/);
   assert.match(toMei(song, { slashes: true, simile: true }), /mRpt/);
   // \break replaces the 4-bar default: lines 1–4 | 5–6

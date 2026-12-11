@@ -40,6 +40,8 @@ export const VIEWS: Record<View, MeiOptions> = {
 
 /** Chart: id prefix of bars without a staff; NotationView hides the staff lines of their systems. */
 export const STAFFLESS = "calla-staffless";
+/** Chart: chord names of staffless bars sit below the staff, moved up this far to sit between the bar lines (MEI vo, half staff spaces). */
+const HARM_LOW = 8;
 
 /** Source position from an SVG/MEI element id. */
 export function parseId(id: string): Src | null {
@@ -396,8 +398,6 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
         if (TAB) mm.xml.push(`<staff n="${TAB}"><layer n="1"><mRpt/></layer></staff>`);
         return;
       }
-      for (const c of onsets) if (c.start >= bar.start && c.start < end) mm.ctl.push(`<harm xml:id="${id(c.src)}" ${at(c.start)}>${harmText(c.chord, o)}</harm>`);
-
       const accState = new Map<string, number>();
       const beat = den(m.attrs, bar.start) === 8 && (bar.len + bar.offset) % (3 * WHOLE / 8) === 0 ? (3 * WHOLE) / 8 : WHOLE / 4;
       const beatOf = (t: number) => Math.floor((t - bar.start + bar.offset) / beat);
@@ -405,8 +405,17 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
       // slashes on the middle line, also with the guitar clef (an octave lower)
       const slashOct = (clef || CLEFS[o.tab || song.header.tuning ? "treble_8" : "treble"]).includes('clef.dis="8"') ? 3 : 4;
       const beatDur = `dur="4"${beat === WHOLE / 4 ? "" : ' dots="1"'}`;
-      const plain = slash && rhythm && flat.length > 0 && flat.every((l) => l.kind === "note" && l.slash && !(o.chart && l.spacer) && !l.tup &&
-        !l.tieIn && !l.tieOut && (l.start - bar.start + bar.offset) % beat === 0 && l.ticks % beat === 0);
+      const onBeat = (l: L) => l.kind === "note" && l.slash && !l.tup && !l.tieIn && !l.tieOut &&
+        (l.start - bar.start + bar.offset) % beat === 0 && l.ticks % beat === 0;
+      const plain = slash && rhythm && flat.length > 0 && flat.every((l) => onBeat(l) && !(o.chart && l.spacer));
+      // Chart without a staff: plain bars are just chord names between the bar lines (no slashes, names lowered)
+      const bare = !!mm.staffless && flat.some((l) => l.kind === "note") &&
+        flat.every((l) => l.kind === "space" || (l.kind === "note" && l.slash && (l.spacer || onBeat(l))));
+      for (const c of onsets) if (c.start >= bar.start && c.start < end)
+        mm.ctl.push(`<harm xml:id="${id(c.src)}" ${at(c.start)}${bare ? ` place="below" vo="${HARM_LOW}" ho="2"` : ""}>${harmText(c.chord, o)}</harm>`);
+      // invisible beats: room for the chord names, like the slashes they replace
+      const bareBeats = (len: number) => len % beat ? decompose(len).map((d) => `<space dur="${d.base}"${d.dots ? ` dots="${d.dots}"` : ""}/>`).join("")
+        : `<note ${beatDur} pname="b" oct="${slashOct}" stem.visible="false" visible="false"/>`.repeat(len / beat);
       const beamable = (l: Item) => l.kind === "note" && durs(l)[0].base >= 8 && durs(l).length === 1;
 
       const noteXml = (l: L): string => {
@@ -476,7 +485,7 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
         flush();
         return xml;
       };
-      if (S) mm.xml.push(`<staff n="${S}"><layer n="1">${layer(noteXml, true)}</layer></staff>`);
+      if (S) mm.xml.push(`<staff n="${S}"><layer n="1">${bare ? bareBeats(bar.len) : layer(noteXml, true)}</layer></staff>`);
       if (TAB) mm.xml.push(`<staff n="${TAB}"><layer n="1">${layer(tabXml, false)}</layer></staff>`);
     });
     const last = measures.at(-1);
@@ -501,7 +510,7 @@ export function toMei(original: Song, opts: MeiOptions = {}): string {
   if (ending) body += "</ending>";
 
   const firstClef = clef || CLEFS[o.tab || song.header.tuning ? "treble_8" : "treble"];
-  const staffDefs = (S ? `<staffDef n="${S}" lines="5" ${firstClef}/>` : "") +
+  const staffDefs = (S ? `<staffDef n="${S}" lines="5" ${firstClef}${measures[0]?.staffless ? ' meter.visible="false"' : ""}/>` : "") +
     (TAB ? `<staffDef n="${TAB}" lines="${open.length}" notationtype="tab.guitar">${TAB_LOOK}<tuning>${open.map((mid, i) =>
       `<course n="${i + 1}" pname="${PNAME[pcOf(mid).step]}"${pcOf(mid).alter ? ` accid="${ACCID[pcOf(mid).alter]}"` : ""} oct="${Math.floor(mid / 12) - 1}"/>`).join("")}</tuning></staffDef>` : "");
   const h = song.header;
